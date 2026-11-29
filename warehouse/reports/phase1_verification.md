@@ -1,21 +1,21 @@
 # Phase 1 verification report
 
-Generated 2026-11-21 16:40 UTC · run `20261121T163950Z-95fcc0` · **23/23 checks passed**
+Generated 2026-11-29 12:10 UTC · run `20261129T121020Z-1e8d20` · **32/32 checks passed**
 
 ## Warehouse contents
 
 | Object | Rows |
 |---|---|
-| dim_date | 1,097 |
-| dim_medicine | 64 |
+| dim_date | 1,462 |
+| dim_medicine | 69 |
 | dim_pharmacy | 61 |
 | dim_hospital | 13 |
 | dim_sales_context | 454 |
 | dim_demand_context | 7 |
-| fact_sales | 500,000 |
-| fact_hospital_demand | 27,216 |
-| agg_sales_month | 5,779 |
-| agg_hospital_demand_month | 2,268 |
+| fact_sales | 597,200 |
+| fact_hospital_demand | 31,752 |
+| agg_sales_month | 6,722 |
+| agg_hospital_demand_month | 2,646 |
 
 ## Data-quality issues by rule
 
@@ -25,13 +25,22 @@ No rejected or warned rows.
 
 | Check | Result | Detail |
 |---|---|---|
-| source_vs_raw[05_pharmacy_sales_data.csv] | PASS | csv rows=500,000 validated staging rows=500,000; measures compared=8; mismatches=none; raw copy was purged by a database restart |
-| source_vs_raw[06_hospital_demand_data.csv] | PASS | csv rows=27,216 validated staging rows=27,216; measures compared=12; mismatches=none; raw copy was purged by a database restart |
+| source_vs_raw[05_pharmacy_sales_data.csv] | PASS | reconciled with the source file on 2026-11-28 20:22 UTC; not re-read (VERIFY_FULL=1 re-checks) |
+| source_vs_raw[05_pharmacy_sales_data_refresh1.csv] | PASS | reconciled with the source file on 2026-11-29 12:01 UTC; not re-read (VERIFY_FULL=1 re-checks) |
+| source_vs_raw[05_pharmacy_sales_data_refresh2.csv] | PASS | csv rows=48,600 raw rows=48,600; measures compared=8; mismatches=none |
+| source_vs_raw[06_hospital_demand_data.csv] | PASS | reconciled with the source file on 2026-11-28 20:23 UTC; not re-read (VERIFY_FULL=1 re-checks) |
+| source_vs_raw[06_hospital_demand_data_refresh1.csv] | PASS | reconciled with the source file on 2026-11-29 12:01 UTC; not re-read (VERIFY_FULL=1 re-checks) |
+| source_vs_raw[06_hospital_demand_data_refresh2.csv] | PASS | csv rows=2,268 raw rows=2,268; measures compared=12; mismatches=none |
 | batch_accounting[1:medicine_master] | PASS | read=63 valid=63 rejected=0 warnings=0 |
 | batch_accounting[2:pharmacy_sales] | PASS | read=500,000 valid=500,000 rejected=0 warnings=0 |
 | batch_accounting[3:hospital_demand] | PASS | read=27,216 valid=27,216 rejected=0 warnings=0 |
-| staging_vs_mart[fact_sales] | PASS | staging rows=500,000 mart rows=500,000; mismatched measures=none |
-| staging_vs_mart[fact_hospital_demand] | PASS | staging rows=27,216 mart rows=27,216; mismatched measures=none |
+| batch_accounting[4:pharmacy_sales] | PASS | read=48,600 valid=48,600 rejected=0 warnings=0 |
+| batch_accounting[5:hospital_demand] | PASS | read=2,268 valid=2,268 rejected=0 warnings=0 |
+| batch_accounting[6:medicine_master] | PASS | read=63 valid=63 rejected=0 warnings=0 |
+| batch_accounting[7:pharmacy_sales] | PASS | read=48,600 valid=48,600 rejected=0 warnings=0 |
+| batch_accounting[8:hospital_demand] | PASS | read=2,268 valid=2,268 rejected=0 warnings=0 |
+| staging_vs_mart[fact_sales] | PASS | staging rows=597,200 mart rows=597,200; mismatched measures=none |
+| staging_vs_mart[fact_hospital_demand] | PASS | staging rows=31,752 mart rows=31,752; mismatched measures=none |
 | fk[fact_sales.SalesDateKey] | PASS | unknown-member rows=0 dangling rows=0 |
 | fk[fact_sales.MedicineKey] | PASS | unknown-member rows=0 dangling rows=0 |
 | fk[fact_sales.PharmacyKey] | PASS | unknown-member rows=0 dangling rows=0 |
@@ -41,19 +50,19 @@ No rejected or warned rows.
 | fk[fact_hospital_demand.HospitalKey] | PASS | unknown-member rows=0 dangling rows=0 |
 | fk[fact_hospital_demand.DemandContextKey] | PASS | unknown-member rows=0 dangling rows=0 |
 | fk[fact_sales.DeliveryDateKey] | PASS | dangling rows=0 |
-| scd2[dim_medicine] | PASS | keys=63 versions=63 keys_without_one_current=0 non_contiguous_ranges=0 |
+| scd2[dim_medicine] | PASS | keys=63 versions=68 keys_without_one_current=0 non_contiguous_ranges=0 |
 | scd2[dim_pharmacy] | PASS | keys=60 versions=60 keys_without_one_current=0 non_contiguous_ranges=0 |
 | scd2[dim_hospital] | PASS | keys=12 versions=12 keys_without_one_current=0 non_contiguous_ranges=0 |
 | grain[fact_hospital_demand hospital x medicine x month] | PASS | duplicate grain groups=0 |
-| cross_fact_no_multiplication[q3] | PASS | q3 sales packs=594,774 vs fact=594,774; q3 net sales=5,971,058.76 vs fact=5,971,058.76; q3 hospital consumed=5,649,506 vs fact=5,649,506; q3 unfulfilled=2,563 vs fact=2,563. Naive raw join would report sales packs=7,137,288 (x12.0) and consumed=1,279,195,559 (x226.4). |
-| aggregate[agg_sales_month] | PASS | agg=(594774, Decimal('5971058.76'), Decimal('1396470.46')) fact=(594774, Decimal('5971058.76'), Decimal('1396470.46')) |
-| aggregate[agg_hospital_demand_month] | PASS | agg=(5649506, 2563, 159) fact=(5649506, 2563, 159) |
+| cross_fact_no_multiplication[q3] | PASS | q3 sales packs=710,162 vs fact=710,162; q3 net sales=7,058,939.20 vs fact=7,058,939.20; q3 hospital consumed=6,643,293 vs fact=6,643,293; q3 unfulfilled=3,482 vs fact=3,482. Naive raw join would report sales packs=8,521,944 (x12.0) and consumed=1,530,281,951 (x230.3). |
+| aggregate[agg_sales_month] | PASS | agg=(710162, Decimal('7058939.20'), Decimal('1651391.11')) fact=(710162, Decimal('7058939.20'), Decimal('1651391.11')) |
+| aggregate[agg_hospital_demand_month] | PASS | agg=(6643293, 3482, 230) fact=(6643293, 3482, 230) |
 
 ## Query results and timings
 
 ### q1_forecast_vs_consumption_by_class
 
-51.0 ms · 1,764 rows
+40.2 ms · 2,058 rows
 
 | YearMonth | TherapeuticClass | ForecastPacks | ConsumedPacks | VariancePacks | VariancePct | WapePct |
 |---|---|---|---|---|---|---|
@@ -70,49 +79,49 @@ No rejected or warned rows.
 | 2023-01 | Beta blocker | 3,698 | 3,738 | 40 | 1.08 | 5.19 |
 | 2023-01 | Biguanide | 2,090 | 2,227 | 137 | 6.56 | 8.58 |
 
-_1,764 rows total; first 12 shown._
+_2,058 rows total; first 12 shown._
 
 ### q1b_largest_forecast_variance_medicines
 
-30.6 ms · 10 rows
+15.2 ms · 10 rows
 
 | MedicineID | GenericName | TherapeuticClass | ForecastPacks | ConsumedPacks | VariancePacks | VariancePct | WapePct |
 |---|---|---|---|---|---|---|---|
-| MED062 | Colchicine | Antigout agent | 152,306 | 154,833 | 2,527 | 1.66 | 5.97 |
-| MED014 | Bisoprolol | Beta blocker | 116,211 | 118,691 | 2,480 | 2.13 | 6.28 |
-| MED025 | Fluticasone Propionate | Inhaled corticosteroid | 122,456 | 124,836 | 2,380 | 1.94 | 6.30 |
-| MED024 | Montelukast | Leukotriene receptor antagonist | 114,549 | 116,741 | 2,192 | 1.91 | 6.29 |
-| MED061 | Pregabalin | Neuropathic pain agent | 143,664 | 145,828 | 2,164 | 1.51 | 5.85 |
-| MED055 | Paracetamol | Analgesic and antipyretic | 90,442 | 92,392 | 1,950 | 2.16 | 6.17 |
-| MED057 | Diclofenac Sodium | NSAID | 108,051 | 109,925 | 1,874 | 1.73 | 6.15 |
-| MED031 | Doxycycline | Tetracycline antibiotic | 82,213 | 84,000 | 1,787 | 2.17 | 6.78 |
-| MED033 | Metronidazole | Nitroimidazole antimicrobial | 94,692 | 96,154 | 1,462 | 1.54 | 6.30 |
-| MED059 | Celecoxib | Selective COX-2 inhibitor | 126,284 | 127,712 | 1,428 | 1.13 | 6.24 |
+| MED062 | Colchicine | Antigout agent | 179,492 | 182,182 | 2,690 | 1.50 | 5.94 |
+| MED014 | Bisoprolol | Beta blocker | 137,194 | 139,740 | 2,546 | 1.86 | 6.10 |
+| MED061 | Pregabalin | Neuropathic pain agent | 169,179 | 171,719 | 2,540 | 1.50 | 5.83 |
+| MED025 | Fluticasone Propionate | Inhaled corticosteroid | 144,115 | 146,622 | 2,507 | 1.74 | 6.14 |
+| MED024 | Montelukast | Leukotriene receptor antagonist | 135,213 | 137,704 | 2,491 | 1.84 | 6.17 |
+| MED059 | Celecoxib | Selective COX-2 inhibitor | 148,494 | 150,361 | 1,867 | 1.26 | 6.15 |
+| MED031 | Doxycycline | Tetracycline antibiotic | 96,097 | 97,922 | 1,825 | 1.90 | 6.61 |
+| MED055 | Paracetamol | Analgesic and antipyretic | 106,584 | 108,322 | 1,738 | 1.63 | 5.99 |
+| MED060 | Tramadol | Opioid analgesic | 160,014 | 161,743 | 1,729 | 1.08 | 6.00 |
+| MED057 | Diclofenac Sodium | NSAID | 127,368 | 129,024 | 1,656 | 1.30 | 5.93 |
 
 ### q2_unfulfilled_demand_hotspots
 
-30.2 ms · 15 rows
+11.3 ms · 15 rows
 
 | HospitalID | HospitalName | MedicineID | GenericName | UnfulfilledPacks | RequestedPacks | ReceivedPacks | RequestFillRatePct | UnfulfilledRatePct | StockoutDays | MonthsWithStockout | WorstMonthServiceLevelPct |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| HOSP009 | Pacific University Hospital | MED059 | Celecoxib | 348 | 21,404 | 19,284 | 90.10 | 1.63 | 13 | 6 | 71.54 |
-| HOSP009 | Pacific University Hospital | MED057 | Diclofenac Sodium | 275 | 17,161 | 15,610 | 90.96 | 1.60 | 17 | 8 | 76.22 |
-| HOSP008 | Gulf Coast Medical Center | MED060 | Tramadol | 206 | 17,070 | 15,431 | 90.40 | 1.21 | 8 | 5 | 71.82 |
-| HOSP009 | Pacific University Hospital | MED051 | Risperidone | 187 | 11,593 | 10,545 | 90.96 | 1.61 | 14 | 5 | 79.47 |
-| HOSP004 | New England Teaching Hospital | MED026 | Ipratropium Bromide | 183 | 13,799 | 12,660 | 91.75 | 1.33 | 9 | 3 | 70.94 |
-| HOSP009 | Pacific University Hospital | MED058 | Naproxen | 170 | 18,829 | 17,353 | 92.16 | 0.90 | 6 | 4 | 82.79 |
-| HOSP008 | Gulf Coast Medical Center | MED025 | Fluticasone Propionate | 141 | 15,852 | 14,220 | 89.70 | 0.89 | 7 | 3 | 75.61 |
-| HOSP008 | Gulf Coast Medical Center | MED056 | Ibuprofen | 110 | 12,342 | 11,156 | 90.39 | 0.89 | 8 | 2 | 70.23 |
-| HOSP001 | University Medical Center | MED034 | Levofloxacin | 102 | 11,872 | 10,874 | 91.59 | 0.86 | 3 | 2 | 75.77 |
-| HOSP001 | University Medical Center | MED030 | Ciprofloxacin | 100 | 9,017 | 8,238 | 91.36 | 1.11 | 11 | 6 | 74.39 |
-| HOSP007 | Texas Central Hospital | MED061 | Pregabalin | 95 | 15,018 | 13,840 | 92.16 | 0.63 | 7 | 3 | 82.41 |
-| HOSP006 | Great Lakes Medical Center | MED017 | Clopidogrel | 80 | 14,121 | 13,121 | 92.92 | 0.57 | 5 | 3 | 85.27 |
+| HOSP009 | Pacific University Hospital | MED059 | Celecoxib | 530 | 24,816 | 22,398 | 90.26 | 2.14 | 22 | 10 | 71.54 |
+| HOSP004 | New England Teaching Hospital | MED026 | Ipratropium Bromide | 295 | 16,142 | 14,697 | 91.05 | 1.83 | 18 | 5 | 70.94 |
+| HOSP009 | Pacific University Hospital | MED057 | Diclofenac Sodium | 275 | 20,150 | 18,406 | 91.34 | 1.36 | 17 | 8 | 76.22 |
+| HOSP009 | Pacific University Hospital | MED058 | Naproxen | 238 | 22,441 | 20,512 | 91.40 | 1.06 | 11 | 6 | 82.79 |
+| HOSP008 | Gulf Coast Medical Center | MED060 | Tramadol | 206 | 20,363 | 18,514 | 90.92 | 1.01 | 8 | 5 | 71.82 |
+| HOSP009 | Pacific University Hospital | MED051 | Risperidone | 187 | 13,545 | 12,366 | 91.30 | 1.38 | 14 | 5 | 79.47 |
+| HOSP008 | Gulf Coast Medical Center | MED025 | Fluticasone Propionate | 165 | 18,405 | 16,528 | 89.80 | 0.90 | 9 | 4 | 75.61 |
+| HOSP009 | Pacific University Hospital | MED063 | Allopurinol | 139 | 15,937 | 14,348 | 90.03 | 0.87 | 8 | 3 | 80.24 |
+| HOSP009 | Pacific University Hospital | MED061 | Pregabalin | 121 | 27,531 | 25,505 | 92.64 | 0.44 | 6 | 2 | 83.39 |
+| HOSP008 | Gulf Coast Medical Center | MED056 | Ibuprofen | 110 | 14,516 | 13,203 | 90.95 | 0.76 | 8 | 2 | 70.23 |
+| HOSP009 | Pacific University Hospital | MED024 | Montelukast | 103 | 22,000 | 20,193 | 91.79 | 0.47 | 6 | 4 | 93.36 |
+| HOSP001 | University Medical Center | MED034 | Levofloxacin | 102 | 13,705 | 12,522 | 91.37 | 0.74 | 3 | 2 | 75.77 |
 
 _15 rows total; first 12 shown._
 
 ### q2b_unfulfilled_by_month
 
-19.1 ms · 36 rows
+10.4 ms · 42 rows
 
 | YearMonth | RequestedPacks | ReceivedPacks | RequestFillRatePct | UnfulfilledPacks | StockoutDays |
 |---|---|---|---|---|---|
@@ -129,11 +138,11 @@ _15 rows total; first 12 shown._
 | 2023-11 | 185,008 | 171,522 | 92.71 | 16 | 1 |
 | 2023-12 | 181,582 | 168,325 | 92.70 | 153 | 3 |
 
-_36 rows total; first 12 shown._
+_42 rows total; first 12 shown._
 
 ### q3_sales_vs_hospital_by_medicine_month
 
-103.8 ms · 2,268 rows
+66.6 ms · 2,646 rows
 
 | YearMonth | MedicineID | GenericName | TherapeuticClass | SalesPacks | NetSalesUSD | HospitalForecastPacks | HospitalConsumedPacks | HospitalUnfulfilledPacks |
 |---|---|---|---|---|---|---|---|---|
@@ -150,18 +159,32 @@ _36 rows total; first 12 shown._
 | 2023-01 | MED011 | Losartan | Angiotensin II antagonist | 0 | 0.00 | 2,835 | 2,890 | 0 |
 | 2023-01 | MED012 | Valsartan | Angiotensin II antagonist | 0 | 0.00 | 3,230 | 3,231 | 0 |
 
-_2,268 rows total; first 12 shown._
+_2,646 rows total; first 12 shown._
 
 ### q3b_rising_sales_with_unmet_hospital_demand
 
-67.2 ms · 0 rows
+32.8 ms · 13 rows
 
 | MedicineID | GenericName | TherapeuticClass | PriorPacks | RecentPacks | SalesGrowthPct | RecentUnfulfilledPacks | RecentStockoutDays |
 |---|---|---|---|---|---|---|---|
+| MED059 | Celecoxib | Selective COX-2 inhibitor | 1,568 | 2,149 | 37.05 | 182 | 9 |
+| MED026 | Ipratropium Bromide | Short-acting antimuscarinic | 814 | 1,835 | 125.43 | 142 | 12 |
+| MED061 | Pregabalin | Neuropathic pain agent | 1,091 | 1,566 | 43.54 | 121 | 6 |
+| MED063 | Allopurinol | Uric-acid production inhibitor | 1,216 | 1,998 | 64.31 | 82 | 6 |
+| MED024 | Montelukast | Leukotriene receptor antagonist | 564 | 577 | 2.30 | 79 | 4 |
+| MED058 | Naproxen | NSAID | 966 | 3,448 | 256.94 | 68 | 5 |
+| MED010 | Amlodipine | Calcium-channel blocker | 565 | 1,892 | 234.87 | 62 | 9 |
+| MED031 | Doxycycline | Tetracycline antibiotic | 756 | 1,170 | 54.76 | 51 | 4 |
+| MED027 | Acetylcysteine | Mucolytic | 790 | 1,592 | 101.52 | 41 | 6 |
+| MED057 | Diclofenac Sodium | NSAID | 599 | 1,458 | 143.41 | 33 | 3 |
+| MED037 | Omeprazole | Proton-pump inhibitor | 1,419 | 2,266 | 59.69 | 16 | 3 |
+| MED060 | Tramadol | Opioid analgesic | 884 | 1,755 | 98.53 | 10 | 1 |
+
+_13 rows total; first 12 shown._
 
 ### q4_channel_revenue_and_margin
 
-54.7 ms · 9 rows
+27.6 ms · 12 rows
 
 | SalesYear | ChannelGroup | Transactions | PacksSold | PacksReturned | NetSalesUSD | RevenueSharePct | GrossMarginUSD | GrossMarginRatePct |
 |---|---|---|---|---|---|---|---|---|
@@ -174,24 +197,27 @@ _2,268 rows total; first 12 shown._
 | 2025 | Retail pharmacy | 109,595 | 130,188 | 1,358 | 1,311,714.78 | 60.60 | 306,800.98 | 23.39 |
 | 2025 | Hospital pharmacy | 39,388 | 46,783 | 502 | 479,127.92 | 22.14 | 112,149.42 | 23.41 |
 | 2025 | E-commerce | 31,017 | 36,850 | 341 | 373,689.36 | 17.26 | 87,461.06 | 23.40 |
+| 2026 | Retail pharmacy | 61,323 | 72,633 | 799 | 695,947.32 | 63.97 | 163,042.13 | 23.43 |
+| 2026 | E-commerce | 17,364 | 20,717 | 182 | 200,182.67 | 18.40 | 46,916.84 | 23.44 |
+| 2026 | Hospital pharmacy | 18,513 | 22,038 | 251 | 191,750.45 | 17.63 | 44,961.68 | 23.45 |
 
 ### q5_fast_slow_movers
 
-75.4 ms · 20 rows
+28.2 ms · 20 rows
 
 | Mover | MedicineID | GenericName | TherapeuticClass | DiseaseCategory | ColdChainFlag | PacksLast12M | NetSalesLast12M | FastRank | SlowRank | RankInClass |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Fast | MED028 | Amoxicillin | Penicillin antibiotic | Infectious Disease | N | 6,260 | 36,807.94 | 1 | 63 | 1 |
-| Fast | MED044 | Mesalazine | Intestinal anti-inflammatory | Gastrointestinal Disease | N | 5,690 | 178,244.59 | 2 | 62 | 1 |
-| Fast | MED029 | Azithromycin | Macrolide antibiotic | Infectious Disease | N | 5,460 | 29,906.59 | 3 | 61 | 1 |
-| Fast | MED049 | Duloxetine | SNRI antidepressant | Neurological and Mental Health Conditions | N | 5,416 | 48,110.65 | 4 | 60 | 1 |
-| Fast | MED004 | Empagliflozin | SGLT2 inhibitor | Diabetes Mellitus | N | 5,239 | 94,400.69 | 5 | 59 | 1 |
-| Fast | MED034 | Levofloxacin | Fluoroquinolone antibiotic | Infectious Disease | N | 5,143 | 43,639.17 | 6 | 58 | 1 |
-| Fast | MED059 | Celecoxib | Selective COX-2 inhibitor | Pain and Inflammatory Conditions | N | 5,072 | 31,790.03 | 7 | 57 | 1 |
-| Fast | MED037 | Omeprazole | Proton-pump inhibitor | Gastrointestinal Disease | N | 4,963 | 20,692.94 | 8 | 56 | 1 |
-| Fast | MED014 | Bisoprolol | Beta blocker | Cardiovascular Disease | N | 4,809 | 21,977.08 | 9 | 55 | 1 |
-| Fast | MED019 | Salbutamol | Short-acting beta-2 agonist | Respiratory Disease | N | 4,774 | 52,964.37 | 10 | 54 | 1 |
-| Slow | MED009 | Semaglutide | GLP-1 receptor agonist | Diabetes Mellitus | Y | 1,400 | 168,178.75 | 63 | 1 | 1 |
-| Slow | MED008 | Insulin Aspart | Rapid-acting insulin | Diabetes Mellitus | Y | 1,490 | 71,990.05 | 62 | 2 | 1 |
+| Fast | MED029 | Azithromycin | Macrolide antibiotic | Infectious Disease | N | 5,778 | 31,663.47 | 1 | 63 | 1 |
+| Fast | MED049 | Duloxetine | SNRI antidepressant | Neurological and Mental Health Conditions | N | 5,755 | 51,085.31 | 2 | 62 | 1 |
+| Fast | MED044 | Mesalazine | Intestinal anti-inflammatory | Gastrointestinal Disease | N | 5,701 | 178,789.91 | 3 | 61 | 1 |
+| Fast | MED028 | Amoxicillin | Penicillin antibiotic | Infectious Disease | N | 5,367 | 31,547.63 | 4 | 60 | 1 |
+| Fast | MED014 | Bisoprolol | Beta blocker | Cardiovascular Disease | N | 4,961 | 22,673.81 | 5 | 59 | 1 |
+| Fast | MED053 | Levetiracetam | Antiepileptic | Neurological and Mental Health Conditions | N | 4,793 | 50,926.84 | 6 | 58 | 1 |
+| Fast | MED047 | Fluoxetine | SSRI antidepressant | Neurological and Mental Health Conditions | N | 4,435 | 21,405.42 | 7 | 57 | 1 |
+| Fast | MED058 | Naproxen | NSAID | Pain and Inflammatory Conditions | N | 4,414 | 17,850.31 | 8 | 56 | 1 |
+| Fast | MED004 | Empagliflozin | SGLT2 inhibitor | Diabetes Mellitus | N | 3,886 | 70,134.20 | 9 | 55 | 1 |
+| Fast | MED013 | Lisinopril | ACE inhibitor | Cardiovascular Disease | N | 3,784 | 12,834.47 | 10 | 54 | 1 |
+| Slow | MED009 | Semaglutide | GLP-1 receptor agonist | Diabetes Mellitus | Y | 936 | 112,632.06 | 63 | 1 | 1 |
+| Slow | MED024 | Montelukast | Leukotriene receptor antagonist | Respiratory Disease | N | 1,141 | 8,646.84 | 62 | 2 | 1 |
 
 _20 rows total; first 12 shown._
