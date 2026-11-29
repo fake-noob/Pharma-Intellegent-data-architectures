@@ -1,6 +1,6 @@
 # Phase 1 verification report
 
-Generated 2026-11-27 15:59 UTC · run `20261127T155938Z-3e11a3` · **32/32 checks passed**
+Generated 2026-11-29 12:10 UTC · run `20261129T121020Z-1e8d20` · **32/32 checks passed**
 
 ## Warehouse contents
 
@@ -25,11 +25,11 @@ No rejected or warned rows.
 
 | Check | Result | Detail |
 |---|---|---|
-| source_vs_raw[05_pharmacy_sales_data.csv] | PASS | reconciled with the source file on 2026-11-27 12:41 UTC; not re-read (VERIFY_FULL=1 re-checks) |
-| source_vs_raw[05_pharmacy_sales_data_refresh1.csv] | PASS | reconciled with the source file on 2026-11-27 14:15 UTC; not re-read (VERIFY_FULL=1 re-checks) |
+| source_vs_raw[05_pharmacy_sales_data.csv] | PASS | reconciled with the source file on 2026-11-28 20:22 UTC; not re-read (VERIFY_FULL=1 re-checks) |
+| source_vs_raw[05_pharmacy_sales_data_refresh1.csv] | PASS | reconciled with the source file on 2026-11-29 12:01 UTC; not re-read (VERIFY_FULL=1 re-checks) |
 | source_vs_raw[05_pharmacy_sales_data_refresh2.csv] | PASS | csv rows=48,600 raw rows=48,600; measures compared=8; mismatches=none |
-| source_vs_raw[06_hospital_demand_data.csv] | PASS | reconciled with the source file on 2026-11-27 12:42 UTC; not re-read (VERIFY_FULL=1 re-checks) |
-| source_vs_raw[06_hospital_demand_data_refresh1.csv] | PASS | reconciled with the source file on 2026-11-27 14:15 UTC; not re-read (VERIFY_FULL=1 re-checks) |
+| source_vs_raw[06_hospital_demand_data.csv] | PASS | reconciled with the source file on 2026-11-28 20:23 UTC; not re-read (VERIFY_FULL=1 re-checks) |
+| source_vs_raw[06_hospital_demand_data_refresh1.csv] | PASS | reconciled with the source file on 2026-11-29 12:01 UTC; not re-read (VERIFY_FULL=1 re-checks) |
 | source_vs_raw[06_hospital_demand_data_refresh2.csv] | PASS | csv rows=2,268 raw rows=2,268; measures compared=12; mismatches=none |
 | batch_accounting[1:medicine_master] | PASS | read=63 valid=63 rejected=0 warnings=0 |
 | batch_accounting[2:pharmacy_sales] | PASS | read=500,000 valid=500,000 rejected=0 warnings=0 |
@@ -62,7 +62,7 @@ No rejected or warned rows.
 
 ### q1_forecast_vs_consumption_by_class
 
-44.1 ms · 2,058 rows
+40.2 ms · 2,058 rows
 
 | YearMonth | TherapeuticClass | ForecastPacks | ConsumedPacks | VariancePacks | VariancePct | WapePct |
 |---|---|---|---|---|---|---|
@@ -83,7 +83,7 @@ _2,058 rows total; first 12 shown._
 
 ### q1b_largest_forecast_variance_medicines
 
-17.3 ms · 10 rows
+15.2 ms · 10 rows
 
 | MedicineID | GenericName | TherapeuticClass | ForecastPacks | ConsumedPacks | VariancePacks | VariancePct | WapePct |
 |---|---|---|---|---|---|---|---|
@@ -100,7 +100,7 @@ _2,058 rows total; first 12 shown._
 
 ### q2_unfulfilled_demand_hotspots
 
-16.0 ms · 15 rows
+11.3 ms · 15 rows
 
 | HospitalID | HospitalName | MedicineID | GenericName | UnfulfilledPacks | RequestedPacks | ReceivedPacks | RequestFillRatePct | UnfulfilledRatePct | StockoutDays | MonthsWithStockout | WorstMonthServiceLevelPct |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -121,7 +121,7 @@ _15 rows total; first 12 shown._
 
 ### q2b_unfulfilled_by_month
 
-13.3 ms · 42 rows
+10.4 ms · 42 rows
 
 | YearMonth | RequestedPacks | ReceivedPacks | RequestFillRatePct | UnfulfilledPacks | StockoutDays |
 |---|---|---|---|---|---|
@@ -142,7 +142,7 @@ _42 rows total; first 12 shown._
 
 ### q3_sales_vs_hospital_by_medicine_month
 
-83.6 ms · 2,646 rows
+66.6 ms · 2,646 rows
 
 | YearMonth | MedicineID | GenericName | TherapeuticClass | SalesPacks | NetSalesUSD | HospitalForecastPacks | HospitalConsumedPacks | HospitalUnfulfilledPacks |
 |---|---|---|---|---|---|---|---|---|
@@ -163,7 +163,7 @@ _2,646 rows total; first 12 shown._
 
 ### q3b_rising_sales_with_unmet_hospital_demand
 
-40.6 ms · 13 rows
+32.8 ms · 13 rows
 
 | MedicineID | GenericName | TherapeuticClass | PriorPacks | RecentPacks | SalesGrowthPct | RecentUnfulfilledPacks | RecentStockoutDays |
 |---|---|---|---|---|---|---|---|
@@ -184,7 +184,7 @@ _13 rows total; first 12 shown._
 
 ### q4_channel_revenue_and_margin
 
-32.1 ms · 12 rows
+27.6 ms · 12 rows
 
 | SalesYear | ChannelGroup | Transactions | PacksSold | PacksReturned | NetSalesUSD | RevenueSharePct | GrossMarginUSD | GrossMarginRatePct |
 |---|---|---|---|---|---|---|---|---|
@@ -203,7 +203,7 @@ _13 rows total; first 12 shown._
 
 ### q5_fast_slow_movers
 
-38.2 ms · 20 rows
+28.2 ms · 20 rows
 
 | Mover | MedicineID | GenericName | TherapeuticClass | DiseaseCategory | ColdChainFlag | PacksLast12M | NetSalesLast12M | FastRank | SlowRank | RankInClass |
 |---|---|---|---|---|---|---|---|---|---|---|

@@ -1,6 +1,23 @@
 # Pharma-Cold-chain-Data-warehousing-and-BI
 course project for the course Intellegent data architectures for cold chain for pharmacutical companies that cover Data wareousing, data engineering, data analysis and business intellegence 
 
+## Group members
+
+| Name | ERP |
+|---|---|
+| Muhammad Ahzam | 28100 |
+| Abdullah Feroz | 29219 |
+| Arhum Ali Kaleem | 29288 |
+
+Intelligent Data Architectures, Fall 2026 · Instructor: Dr. Tariq Mehmood
+
+## Submissions
+
+| Milestone | Report | Workbook | Video |
+|---|---|---|---|
+| 1 — SDI DWH | [PDF](IDA_pharma_supply_chain_M1.pdf) | [xlsx](Milestone.1.SDI.DWH.Excel.xlsx) | — |
+| 2 — SDI BI | [PDF](Milestone.2.SDI.BI.Report.pdf) | [xlsx](Milestone.2.SDI.BI.final.Excel.xlsx) | [mp4](Milestone.2.SDI.BI.Video.mp4) |
+
 ## Phase 1 pipeline: Sales & Demand Intelligence
 
 CSV sources (`dataset/`) → Postgres staging (raw + validated) → DuckDB star
