@@ -23,7 +23,9 @@ AUTH = "Basic " + base64.b64encode(b"admin:admin").decode()
 DASHBOARDS = Path(__file__).resolve().parent.parent / "grafana" / "dashboards"
 
 # Panels that are legitimately empty on a healthy system (no problems to report).
-MAY_BE_EMPTY = {"Data-quality findings by rule"}
+# Both list faults: no rows means there were none, which is the passing case.
+MAY_BE_EMPTY = {"Data-quality findings by rule",
+                "What failed? Query errors, newest first"}
 
 
 def post(path: str, body: dict) -> dict:
@@ -116,7 +118,8 @@ def test_dashboards_are_provisioned_and_linked():
     req = urllib.request.Request(GRAFANA + "/api/search?type=dash-db", headers={"Authorization": AUTH})
     found = {d["uid"] for d in json.load(urllib.request.urlopen(req, timeout=30))}
     assert {"de-batch-ingestion", "de-storage", "de-query-performance", "de-refresh-monitor",
-            "bi-hospital-demand", "bi-channel-revenue", "bi-movers"} <= found
+            "bi-hospital-demand", "bi-channel-revenue", "bi-movers",
+            "ier-stock-position", "ier-expiry-risk", "ier-fefo-replenishment"} <= found
 
 
 if __name__ == "__main__":

@@ -569,6 +569,8 @@ def main() -> None:
         print("wrote", name)
     import build_bi
     build_bi.main()
+    import build_ier
+    build_ier.main()
 
 
 if __name__ == "__main__":

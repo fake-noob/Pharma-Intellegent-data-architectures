@@ -109,11 +109,12 @@ SELECT SnapshotDateKey                                        AS DateKey,
        count(*) FILTER (WHERE NOT FEFOComplianceFlag)         AS FEFOBreachLots,
        count(*) FILTER (WHERE FEFOComplianceFlag)             AS FEFOCompliantLots,
        count(*) FILTER (WHERE CycleCountPerformedFlag)        AS CycleCountedLots,
-       -- Overstock is a bin-level condition: a lot filling more than 90% of its
-       -- allocated bin. 90% is our threshold, not the source's, and is stated as
-       -- an assumption on the dashboard.
+       -- Overstock is a bin-level condition: a lot filling more than 80% of its
+       -- allocated bin. 80% is our threshold, not the source's, and is stated as
+       -- an assumption on the dashboard. It was set after measuring the data:
+       -- peak bin utilisation is 87%, so a 90% rule would never fire.
        count(*) FILTER (WHERE AllocatedBinCapacityPacks > 0
-                          AND ClosingQuantityPacks > 0.9 * AllocatedBinCapacityPacks)
+                          AND ClosingQuantityPacks > 0.8 * AllocatedBinCapacityPacks)
                                                               AS OverstockedLots
 FROM v_inventory_snapshot
 GROUP BY ALL;
