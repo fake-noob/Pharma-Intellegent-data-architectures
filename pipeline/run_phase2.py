@@ -1,16 +1,16 @@
 """Command-line entry point for the Phase 2 IER pipeline.
 
-    python -m pipeline.run_phase2                  # ingest -> validate
+    python -m pipeline.run_phase2                  # ingest -> validate -> mart
     python -m pipeline.run_phase2 ingest           # stage the three IER extracts only
-    python -m pipeline.run_phase2 landing validate # refresh from the landing zone
+    python -m pipeline.run_phase2 landing validate mart   # refresh from the landing zone
 
 Phase 2 reuses every Phase 1 mechanism: the same raw/typed staging tables, the
 same validation engine, the same batch bookkeeping. Only the source list
 differs, so the data engineering dashboards pick up IER batches without any
 change to them.
 
-Steps for the mart, verification and publish are added as those layers are
-built; until then this runner stops at validated staging.
+Verification and publish steps are added as those layers are built; until then
+this runner stops once the three IER stars are loaded.
 """
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ import json
 import logging
 import time
 
-DEFAULT_STEPS = ("ingest", "validate")
+DEFAULT_STEPS = ("ingest", "validate", "mart")
 STEPS = DEFAULT_STEPS + ("landing",)
 
 
@@ -34,6 +34,9 @@ def run_step(name: str):
     if name == "validate":
         from .validate import run_validate
         return run_validate()
+    if name == "mart":
+        from .mart_ier import run_ier_mart_load
+        return run_ier_mart_load()
     raise ValueError(name)
 
 
