@@ -26,7 +26,8 @@ import psycopg
 from .config import settings
 from .db import pg_connect
 from .ingest import ensure_raw_schema
-from .sources import HOSPITAL_DEMAND, MEDICINE, SALES, Source, snake
+from .sources import (HOSPITAL_DEMAND, INBOUND_DELIVERY, MEDICINE, PRODUCTION_BATCH,
+                      SALES, WAREHOUSE_SNAPSHOT, Source, snake)
 
 log = logging.getLogger(__name__)
 
@@ -86,6 +87,9 @@ class StagingSpec:
     extra_ddl: str = ""
     checks_medicine: bool = False      # validate MedicineID against staged master data
     natural_grain: tuple[str, ...] = ()  # business grain that must be unique besides the PK
+    # Columns identifying one source record. Defaults to the source's key_column;
+    # set it where that key is not unique alone (a shipment with several lines).
+    dedup_key: tuple[str, ...] = ()
 
     @property
     def key(self) -> str:
@@ -231,7 +235,183 @@ HOSPITAL_SPEC = StagingSpec(
               "ON staging.stg_hospital_demand (hospital_id, medicine_id, demand_month);",
 )
 
-SPECS: tuple[StagingSpec, ...] = (MEDICINE_SPEC, SALES_SPEC, HOSPITAL_SPEC)
+# ----------------------------------------------------------- Phase 2 (IER)
+PRODUCTION_BATCH_SPEC = StagingSpec(
+    source=PRODUCTION_BATCH,
+    table="staging.stg_production_batch",
+    columns=(
+        Col("ManufacturingOrderID", "text", True), Col("ProductionBatchID", "text", True),
+        Col("MedicineID", "text", True), Col("GTIN14", "gtin"), Col("PlantID", "text", True),
+        Col("OrderDate", "date", True), Col("DemandSignalSource", "text"),
+        Col("PlanningRunType", "text"), Col("ManufacturingPriority", "text"),
+        Col("PlannedStartDate", "date"), Col("PlannedCompletionDate", "date"),
+        Col("ActualStartDate", "date"), Col("ActualCompletionDate", "date"),
+        Col("PlannedQuantityPacks", "int", True), Col("ActualQuantityPacks", "int", True),
+        Col("RejectedQuantityPacks", "int", True), Col("ReleasedQuantityPacks", "int", True),
+        Col("YieldPct", "dec(5,2)", True), Col("BatchStatus", "text", True),
+        Col("QualityTestStatus", "text"), Col("QualitySampleDate", "date"),
+        Col("BatchReleaseDate", "date"), Col("ExpiryDate", "date", True),
+        Col("StandardBatchSizePacks", "int"), Col("ManufacturingLeadTimeDays", "int"),
+        Col("SetupHours", "dec(8,3)"), Col("RunHours", "dec(8,3)"),
+        Col("DowntimeHours", "dec(8,3)"), Col("DelayDays", "int"),
+        # Only present when the batch was delayed / deviated (458 and 442 of 561 are blank).
+        Col("DelayReason", "text"), Col("LaborCostUSD", "dec(14,2)"),
+        Col("MaterialCostUSD", "dec(14,2)"), Col("OverheadCostUSD", "dec(14,2)"),
+        Col("TotalManufacturingCostUSD", "dec(14,2)"),
+        Col("CostPerReleasedPackUSD", "dec(12,4)"), Col("DeviationFlag", "flag"),
+        Col("DeviationCategory", "text"), Col("SourceSystem", "text"),
+        Col("RecordCreatedTimestampUTC", "ts"),
+    ),
+    primary_key=("production_batch_id",),
+    checks_medicine=True,
+    natural_grain=("manufacturing_order_id",),
+    reject_rules={
+        **_nonneg(["planned_quantity_packs", "actual_quantity_packs", "rejected_quantity_packs",
+                   "released_quantity_packs", "standard_batch_size_packs",
+                   "manufacturing_lead_time_days", "setup_hours", "run_hours", "downtime_hours",
+                   "delay_days", "labor_cost_usd", "material_cost_usd", "overhead_cost_usd",
+                   "total_manufacturing_cost_usd", "cost_per_released_pack_usd"]),
+        "pct_out_of_range:yield_pct": "yield_pct NOT BETWEEN 0 AND 100",
+        "expiry_not_after_release": "expiry_date <= batch_release_date",
+        "completion_before_start": "actual_completion_date < actual_start_date",
+        "release_before_completion": "batch_release_date < actual_completion_date",
+    },
+    warn_rules={
+        "released_exceeds_actual": "released_quantity_packs > actual_quantity_packs",
+        "failed_batch_released": "batch_status = 'Released' AND quality_test_status = 'Failed'",
+        "cost_components_mismatch":
+            "round(labor_cost_usd + material_cost_usd + overhead_cost_usd, 2) "
+            "<> total_manufacturing_cost_usd",
+    },
+    extra_ddl="CREATE UNIQUE INDEX IF NOT EXISTS ux_stg_production_batch_order "
+              "ON staging.stg_production_batch (manufacturing_order_id);",
+)
+
+INBOUND_DELIVERY_SPEC = StagingSpec(
+    source=INBOUND_DELIVERY,
+    table="staging.stg_inbound_delivery",
+    columns=(
+        Col("ShipmentID", "text", True), Col("ShipmentLineNumber", "int", True),
+        Col("SSCC18", "bigint"), Col("ManufacturingOrderID", "text"),
+        Col("ProductionBatchID", "text", True), Col("MedicineID", "text", True),
+        Col("GTIN14", "gtin"), Col("OriginPlantID", "text", True),
+        Col("OriginPlantGLN", "gln"), Col("OriginPlantName", "text"),
+        Col("DestinationWarehouseID", "text", True), Col("DestinationWarehouseGLN", "gln"),
+        Col("DestinationWarehouseName", "text"), Col("DestinationCity", "text"),
+        Col("DestinationState", "text"), Col("DestinationCountryCode", "text"),
+        Col("CarrierID", "text", True), Col("CarrierName", "text"),
+        Col("TransportMode", "text"), Col("ColdChainRequiredFlag", "flag"),
+        Col("DispatchDate", "date", True), Col("PromisedDeliveryDate", "date"),
+        Col("ActualDeliveryDate", "date"), Col("ShipmentStatus", "text"),
+        Col("ShippedQuantityPacks", "int", True), Col("ReceivedQuantityPacks", "int", True),
+        Col("DamagedQuantityPacks", "int"), Col("ShortQuantityPacks", "int"),
+        Col("DistanceMiles", "int"), Col("TransitHours", "int"),
+        Col("OnTimeDeliveryFlag", "flag"), Col("InFullDeliveryFlag", "flag"),
+        Col("OTIFFlag", "flag"), Col("FreightCostUSD", "dec(12,2)"),
+        Col("FreightCostPerPackUSD", "dec(12,4)"), Col("SealNumber", "text"),
+        Col("TemperatureMonitoringRequiredFlag", "flag"),
+        Col("TemperatureExcursionFlag", "flag"), Col("ProofOfDeliveryFlag", "flag"),
+        # Only present on exception shipments (890 of 999 are blank).
+        Col("DeliveryExceptionReason", "text"), Col("EPCISEventType", "text"),
+        Col("SourceSystem", "text"),
+    ),
+    primary_key=("shipment_id", "shipment_line_number"),
+    dedup_key=("shipment_id", "shipment_line_number"),
+    checks_medicine=True,
+    natural_grain=("shipment_id", "shipment_line_number"),
+    reject_rules={
+        **_nonneg(["shipment_line_number", "shipped_quantity_packs", "received_quantity_packs",
+                   "damaged_quantity_packs", "short_quantity_packs", "distance_miles",
+                   "transit_hours", "freight_cost_usd", "freight_cost_per_pack_usd"]),
+        "received_exceeds_shipped": "received_quantity_packs > shipped_quantity_packs",
+        "delivery_before_dispatch": "actual_delivery_date < dispatch_date",
+        "promised_before_dispatch": "promised_delivery_date < dispatch_date",
+    },
+    warn_rules={
+        "otif_inconsistent": "otif_flag <> (on_time_delivery_flag AND in_full_delivery_flag)",
+        # Damage is reported alongside received, not inside it: a shipment balances
+        # as received + short + damaged (confirmed against all 33 damaged lines).
+        "shipped_ne_received_short_damaged":
+            "shipped_quantity_packs <> received_quantity_packs + short_quantity_packs "
+            "+ damaged_quantity_packs",
+        "late_but_flagged_on_time":
+            "on_time_delivery_flag AND actual_delivery_date > promised_delivery_date",
+    },
+    extra_ddl="CREATE UNIQUE INDEX IF NOT EXISTS ux_stg_inbound_delivery_grain "
+              "ON staging.stg_inbound_delivery (shipment_id, shipment_line_number);",
+)
+
+WAREHOUSE_SNAPSHOT_SPEC = StagingSpec(
+    source=WAREHOUSE_SNAPSHOT,
+    table="staging.stg_warehouse_snapshot",
+    columns=(
+        Col("InventorySnapshotID", "text", True), Col("SnapshotDate", "date", True),
+        Col("WarehouseLotID", "text", True), Col("InboundShipmentID", "text", True),
+        Col("InboundShipmentLineNumber", "int", True), Col("ProductionBatchID", "text", True),
+        Col("MedicineID", "text", True), Col("GTIN14", "gtin"),
+        Col("WarehouseID", "text", True), Col("WarehouseGLN", "gln"),
+        Col("WarehouseName", "text"), Col("StorageZoneID", "text", True),
+        Col("StorageCondition", "text"), Col("BatchExpiryDate", "date", True),
+        Col("DaysToExpiry", "int", True), Col("InventoryStatus", "text", True),
+        Col("OpeningQuantityPacks", "int", True), Col("ReceivedQuantityPacks", "int", True),
+        Col("PutawayQuantityPacks", "int", True), Col("QuarantineQuantityPacks", "int", True),
+        Col("AvailableQuantityPacks", "int", True), Col("ReservedQuantityPacks", "int", True),
+        Col("PickedQuantityPacks", "int", True), Col("ShippedQuantityPacks", "int", True),
+        Col("TransferInQuantityPacks", "int", True), Col("TransferOutQuantityPacks", "int", True),
+        Col("DamagedQuantityPacks", "int", True), Col("ExpiredQuantityPacks", "int", True),
+        # Signed: stock corrections go both ways (source range -2..2).
+        Col("AdjustmentQuantityPacks", "int", True), Col("ClosingQuantityPacks", "int", True),
+        Col("StockoutFlag", "flag"), Col("NearExpiryFlag", "flag"),
+        Col("FEFOComplianceFlag", "flag"), Col("CycleCountPerformedFlag", "flag"),
+        # Signed, and only meaningful when a cycle count was performed.
+        Col("CycleCountVariancePacks", "int"),
+        # Only on putaway days: 99.1% of snapshots are blank.
+        Col("DockToStockHours", "dec(8,3)"), Col("OrderPickingAccuracyPct", "dec(5,2)"),
+        Col("AllocatedBinCapacityPacks", "int", True),
+        Col("WarehouseTotalCapacityPacks", "int", True),
+        Col("WarehouseActivityStatus", "text"), Col("SourceSystem", "text"),
+    ),
+    primary_key=("inventory_snapshot_id",),
+    checks_medicine=True,
+    natural_grain=("snapshot_date", "warehouse_lot_id"),
+    reject_rules={
+        # adjustment_quantity_packs and cycle_count_variance_packs are signed by design.
+        **_nonneg(["days_to_expiry", "opening_quantity_packs", "received_quantity_packs",
+                   "putaway_quantity_packs", "quarantine_quantity_packs",
+                   "available_quantity_packs", "reserved_quantity_packs",
+                   "picked_quantity_packs", "shipped_quantity_packs",
+                   "transfer_in_quantity_packs", "transfer_out_quantity_packs",
+                   "damaged_quantity_packs", "expired_quantity_packs",
+                   "closing_quantity_packs", "dock_to_stock_hours",
+                   "allocated_bin_capacity_packs", "warehouse_total_capacity_packs"]),
+        "pct_out_of_range:order_picking_accuracy_pct":
+            "order_picking_accuracy_pct NOT BETWEEN 0 AND 100",
+        "available_exceeds_closing": "available_quantity_packs > closing_quantity_packs",
+    },
+    warn_rules={
+        # Source-supplied DaysToExpiry is never recalculated, only checked.
+        "days_to_expiry_mismatch":
+            "days_to_expiry <> greatest(batch_expiry_date - snapshot_date, 0)",
+        # The lot balance closes on gross receipts less damage. PutawayQuantityPacks is
+        # the net figure (received - damaged), so pairing it with damaged double-counts
+        # damage on receipt days, and using it alone misses damage on pick days.
+        "stock_flow_mismatch":
+            "opening_quantity_packs + received_quantity_packs + transfer_in_quantity_packs "
+            "+ adjustment_quantity_packs - shipped_quantity_packs - transfer_out_quantity_packs "
+            "- expired_quantity_packs - damaged_quantity_packs <> closing_quantity_packs",
+        "stockout_flag_with_stock": "stockout_flag AND closing_quantity_packs > 0",
+        "closing_exceeds_bin_capacity":
+            "closing_quantity_packs > allocated_bin_capacity_packs",
+    },
+    extra_ddl="CREATE UNIQUE INDEX IF NOT EXISTS ux_stg_warehouse_snapshot_grain "
+              "ON staging.stg_warehouse_snapshot (snapshot_date, warehouse_lot_id);"
+              "CREATE INDEX IF NOT EXISTS ix_stg_warehouse_snapshot_date "
+              "ON staging.stg_warehouse_snapshot (snapshot_date);",
+)
+
+SPECS: tuple[StagingSpec, ...] = (MEDICINE_SPEC, SALES_SPEC, HOSPITAL_SPEC,
+                                  PRODUCTION_BATCH_SPEC, INBOUND_DELIVERY_SPEC,
+                                  WAREHOUSE_SNAPSHOT_SPEC)
 SPEC_BY_SOURCE = {s.source.name: s for s in SPECS}
 
 
@@ -325,6 +505,7 @@ def _parse_reasons(spec: StagingSpec) -> str:
 
 def validate_batch(conn: psycopg.Connection, spec: StagingSpec, batch_id: int) -> dict:
     key = spec.key
+    dedup = spec.dedup_key or (key,)
     col_list = ", ".join(c.sql for c in spec.columns)
 
     # Raw tables are UNLOGGED; make sure the batch's rows survived since ingest.
@@ -355,12 +536,15 @@ LEFT JOIN (SELECT DISTINCT ON (medicine_id) medicine_id, gtin14
     dup_rules = {"duplicate_in_batch": "t._dup_rank > 1"}
     if spec is not MEDICINE_SPEC:
         dup_rules["already_loaded"] = (
-            f"EXISTS (SELECT 1 FROM {spec.table} s WHERE s.{key} = t.{key})")
+            f"EXISTS (SELECT 1 FROM {spec.table} s WHERE "
+            + " AND ".join(f"s.{c} = t.{c}" for c in dedup) + ")")
     if spec.natural_grain:
         g = spec.natural_grain
         dup_rules["duplicate_natural_grain"] = (
-            "t._grain_rank > 1 OR EXISTS (SELECT 1 FROM {tbl} s WHERE {cond} AND s.{key} <> t.{key})"
-            .format(tbl=spec.table, key=key, cond=" AND ".join(f"s.{c} = t.{c}" for c in g)))
+            "t._grain_rank > 1 OR EXISTS (SELECT 1 FROM {tbl} s WHERE {cond} AND NOT ({same}))"
+            .format(tbl=spec.table,
+                    cond=" AND ".join(f"s.{c} = t.{c}" for c in g),
+                    same=" AND ".join(f"s.{c} = t.{c}" for c in dedup)))
 
     def qualify(rules: dict[str, str]) -> dict[str, str]:
         # Business-rule expressions are written against bare column names.
@@ -374,6 +558,7 @@ LEFT JOIN (SELECT DISTINCT ON (medicine_id) medicine_id, gtin14
     grain_rank = (
         f", row_number() OVER (PARTITION BY {', '.join(spec.natural_grain)} ORDER BY source_row_num) AS _grain_rank"
         if spec.natural_grain else "")
+    dedup_cols = ", ".join(dedup)
     typed_cols = ", ".join(f"t.{c.sql}" for c in spec.columns)
     # Utility statements (CREATE TABLE AS) cannot take bind parameters; the
     # batch id and slice bounds are integers we computed, inlined after int().
@@ -383,7 +568,7 @@ WITH typed AS ({_parse_select(spec)}
 ), t0 AS (
     SELECT *, {_parse_reasons(spec)} AS parse_reasons FROM typed
 ), t AS (
-    SELECT *, row_number() OVER (PARTITION BY {key} ORDER BY source_row_num) AS _dup_rank {grain_rank}
+    SELECT *, row_number() OVER (PARTITION BY {dedup_cols} ORDER BY source_row_num) AS _dup_rank {grain_rank}
     FROM t0
 )
 SELECT t.batch_id, t.source_row_num, {typed_cols},

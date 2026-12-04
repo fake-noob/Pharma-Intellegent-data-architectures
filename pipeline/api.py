@@ -26,7 +26,7 @@ from . import watcher
 from .config import settings
 from .db import pg_connect
 from .ingest import ensure_raw_schema
-from .sources import PHASE1_SOURCES
+from .sources import ALL_SOURCES
 
 MAX_UPLOAD_BYTES = int(os.environ.get("MAX_UPLOAD_MB", "500")) * 1024 * 1024
 SAFE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*\.csv$")
@@ -50,7 +50,7 @@ def health() -> dict:
 @app.get("/sources")
 def sources() -> list[dict]:
     return [{"name": s.name, "file_pattern": s.file_glob, "key": s.key_column,
-             "columns": list(s.columns)} for s in PHASE1_SOURCES]
+             "columns": list(s.columns)} for s in ALL_SOURCES]
 
 
 @app.put("/files/{filename}", status_code=202)
@@ -61,7 +61,7 @@ async def upload(filename: str, request: Request) -> dict:
     source = watcher.classify(filename)
     if source is None:
         raise HTTPException(422, f"{filename} matches no source pattern: "
-                                 f"{[s.file_glob for s in PHASE1_SOURCES]}")
+                                 f"{[s.file_glob for s in ALL_SOURCES]}")
     watcher.ensure_dirs()
     target = settings.landing_dir / filename
     if target.exists():

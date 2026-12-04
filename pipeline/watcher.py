@@ -29,7 +29,7 @@ from pathlib import Path
 from .config import settings
 from .db import pg_connect
 from .ingest import ensure_raw_schema, ingest_file, set_file_path
-from .sources import PHASE1_SOURCES, Source
+from .sources import ALL_SOURCES, Source
 
 log = logging.getLogger(__name__)
 
@@ -39,7 +39,7 @@ LOCK_KEY = 42001
 
 def classify(name: str) -> Source | None:
     """The source a file name belongs to, or None."""
-    for source in PHASE1_SOURCES:
+    for source in ALL_SOURCES:
         if fnmatch(name, source.file_glob):
             return source
     return None

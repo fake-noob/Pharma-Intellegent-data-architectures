@@ -22,7 +22,7 @@ import psycopg
 
 from .config import SQL_DIR, settings
 from .db import pg_connect, run_sql_file
-from .sources import PHASE1_SOURCES, Source
+from .sources import ALL_SOURCES, PHASE1_SOURCES, Source
 
 log = logging.getLogger(__name__)
 
@@ -46,7 +46,9 @@ CREATE INDEX IF NOT EXISTS ix_{short}_batch ON {table} (_batch_id);
 
 def ensure_raw_schema(conn: psycopg.Connection) -> None:
     run_sql_file(conn, SQL_DIR / "staging_ddl.sql")
-    for source in PHASE1_SOURCES:
+    # Raw tables for every declared source, Phase 1 and Phase 2 alike: a refresh
+    # file can arrive for any of them, and CREATE TABLE IF NOT EXISTS is cheap.
+    for source in ALL_SOURCES:
         conn.execute(raw_table_ddl(source))
     conn.commit()
 

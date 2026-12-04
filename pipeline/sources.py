@@ -1,4 +1,4 @@
-"""Phase 1 source definitions: expected headers, file patterns and staging tables.
+"""Phase 1 and Phase 2 source definitions: expected headers, file patterns and staging tables.
 
 Headers are checked exactly (name and order) at ingestion time so a schema
 change in a generated or delivered file fails loudly instead of loading
@@ -87,7 +87,70 @@ HOSPITAL_DEMAND = Source(
     ),
 )
 
+# ----------------------------------------------------------- Phase 2 (IER)
+PRODUCTION_BATCH = Source(
+    name="production_batch",
+    file_glob="02_manufacturing_data*.csv",
+    raw_table="staging.raw_production_batch",
+    key_column="ProductionBatchID",
+    columns=(
+        "ManufacturingOrderID", "ProductionBatchID", "MedicineID", "GTIN14",
+        "PlantID", "OrderDate", "DemandSignalSource", "PlanningRunType",
+        "ManufacturingPriority", "PlannedStartDate", "PlannedCompletionDate", "ActualStartDate",
+        "ActualCompletionDate", "PlannedQuantityPacks", "ActualQuantityPacks", "RejectedQuantityPacks",
+        "ReleasedQuantityPacks", "YieldPct", "BatchStatus", "QualityTestStatus",
+        "QualitySampleDate", "BatchReleaseDate", "ExpiryDate", "StandardBatchSizePacks",
+        "ManufacturingLeadTimeDays", "SetupHours", "RunHours", "DowntimeHours",
+        "DelayDays", "DelayReason", "LaborCostUSD", "MaterialCostUSD",
+        "OverheadCostUSD", "TotalManufacturingCostUSD", "CostPerReleasedPackUSD", "DeviationFlag",
+        "DeviationCategory", "SourceSystem", "RecordCreatedTimestampUTC",
+    ),
+)
+
+INBOUND_DELIVERY = Source(
+    name="inbound_delivery",
+    file_glob="03_manufacturer_delivery_data*.csv",
+    raw_table="staging.raw_inbound_delivery",
+    key_column="ShipmentID",
+    columns=(
+        "ShipmentID", "ShipmentLineNumber", "SSCC18", "ManufacturingOrderID",
+        "ProductionBatchID", "MedicineID", "GTIN14", "OriginPlantID",
+        "OriginPlantGLN", "OriginPlantName", "DestinationWarehouseID", "DestinationWarehouseGLN",
+        "DestinationWarehouseName", "DestinationCity", "DestinationState", "DestinationCountryCode",
+        "CarrierID", "CarrierName", "TransportMode", "ColdChainRequiredFlag",
+        "DispatchDate", "PromisedDeliveryDate", "ActualDeliveryDate", "ShipmentStatus",
+        "ShippedQuantityPacks", "ReceivedQuantityPacks", "DamagedQuantityPacks", "ShortQuantityPacks",
+        "DistanceMiles", "TransitHours", "OnTimeDeliveryFlag", "InFullDeliveryFlag",
+        "OTIFFlag", "FreightCostUSD", "FreightCostPerPackUSD", "SealNumber",
+        "TemperatureMonitoringRequiredFlag", "TemperatureExcursionFlag", "ProofOfDeliveryFlag",
+        "DeliveryExceptionReason", "EPCISEventType", "SourceSystem",
+    ),
+)
+
+WAREHOUSE_SNAPSHOT = Source(
+    name="warehouse_snapshot",
+    file_glob="04_warehouse_data*.csv",
+    raw_table="staging.raw_warehouse_snapshot",
+    key_column="InventorySnapshotID",
+    columns=(
+        "InventorySnapshotID", "SnapshotDate", "WarehouseLotID", "InboundShipmentID",
+        "InboundShipmentLineNumber", "ProductionBatchID", "MedicineID", "GTIN14",
+        "WarehouseID", "WarehouseGLN", "WarehouseName", "StorageZoneID",
+        "StorageCondition", "BatchExpiryDate", "DaysToExpiry", "InventoryStatus",
+        "OpeningQuantityPacks", "ReceivedQuantityPacks", "PutawayQuantityPacks", "QuarantineQuantityPacks",
+        "AvailableQuantityPacks", "ReservedQuantityPacks", "PickedQuantityPacks", "ShippedQuantityPacks",
+        "TransferInQuantityPacks", "TransferOutQuantityPacks", "DamagedQuantityPacks", "ExpiredQuantityPacks",
+        "AdjustmentQuantityPacks", "ClosingQuantityPacks", "StockoutFlag", "NearExpiryFlag",
+        "FEFOComplianceFlag", "CycleCountPerformedFlag", "CycleCountVariancePacks", "DockToStockHours",
+        "OrderPickingAccuracyPct", "AllocatedBinCapacityPacks", "WarehouseTotalCapacityPacks",
+        "WarehouseActivityStatus", "SourceSystem",
+    ),
+)
+
 # Load order matters: medicines must be staged before facts are validated
-# against them.
+# against them. Within Phase 2, batches precede the shipments that carry them,
+# which precede the warehouse lots they become.
 PHASE1_SOURCES: tuple[Source, ...] = (MEDICINE, SALES, HOSPITAL_DEMAND)
-SOURCES_BY_NAME = {s.name: s for s in PHASE1_SOURCES}
+PHASE2_SOURCES: tuple[Source, ...] = (PRODUCTION_BATCH, INBOUND_DELIVERY, WAREHOUSE_SNAPSHOT)
+ALL_SOURCES: tuple[Source, ...] = PHASE1_SOURCES + PHASE2_SOURCES
+SOURCES_BY_NAME = {s.name: s for s in ALL_SOURCES}
