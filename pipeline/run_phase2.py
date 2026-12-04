@@ -1,6 +1,6 @@
 """Command-line entry point for the Phase 2 IER pipeline.
 
-    python -m pipeline.run_phase2                  # ingest -> validate -> mart
+    python -m pipeline.run_phase2                  # ingest -> validate -> mart -> publish
     python -m pipeline.run_phase2 ingest           # stage the three IER extracts only
     python -m pipeline.run_phase2 landing validate mart   # refresh from the landing zone
 
@@ -9,8 +9,8 @@ same validation engine, the same batch bookkeeping. Only the source list
 differs, so the data engineering dashboards pick up IER batches without any
 change to them.
 
-Verification and publish steps are added as those layers are built; until then
-this runner stops once the three IER stars are loaded.
+Publishing copies the IER dimensions, the two small facts and the five IER
+aggregates into the Postgres ``mart`` schema that Grafana reads.
 """
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ import json
 import logging
 import time
 
-DEFAULT_STEPS = ("ingest", "validate", "mart")
+DEFAULT_STEPS = ("ingest", "validate", "mart", "publish")
 STEPS = DEFAULT_STEPS + ("landing",)
 
 
@@ -37,6 +37,9 @@ def run_step(name: str):
     if name == "mart":
         from .mart_ier import run_ier_mart_load
         return run_ier_mart_load()
+    if name == "publish":
+        from .publish import run_publish
+        return run_publish()
     raise ValueError(name)
 
 

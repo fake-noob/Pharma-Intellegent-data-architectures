@@ -15,8 +15,9 @@ Each run:
 4. Adds newly observed combinations to the three junk dimensions.
 5. Inserts the three facts, resolving each dimension version as of the fact's
    own event date. Source IDs already present are skipped (idempotent).
+6. Rebuilds the IER serving views and aggregate tables.
 
-Steps 2-5 run in one DuckDB transaction, so a failed load leaves the mart
+Steps 2-6 run in one DuckDB transaction, so a failed load leaves the mart
 unchanged.
 """
 from __future__ import annotations
@@ -26,7 +27,7 @@ import time
 
 import duckdb
 
-from .config import SQL_DIR, settings
+from .config import SQL_DIR
 from .db import duck_connect, run_sql_file
 from .mart import (_date_key, _duck_type, _natural_key, _stage, add_junk_members, apply_scd2,
                    ensure_mart_schema, extend_dim_date, extract_to_duck, pending_batches)
@@ -337,6 +338,8 @@ def run_ier_mart_load() -> dict:
                         INSERT INTO etl_batch_load
                         SELECT ?, ?, (SELECT count(*) FROM {temp} WHERE batch_id = ?), NULL, now()
                     """, [b, spec.source.name, b])
+            with _stage(timings, "serving_layer"):
+                run_sql_file(duck, SQL_DIR / "mart_ier_serving.sql")
             duck.execute("""
                 UPDATE etl_batch_load SET RowsInserted = x.n
                 FROM (SELECT SourceBatchID AS b, count(*) AS n FROM fact_inventory_snapshot GROUP BY 1

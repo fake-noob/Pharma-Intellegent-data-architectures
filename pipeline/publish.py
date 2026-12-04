@@ -43,11 +43,23 @@ from .sources import snake
 log = logging.getLogger(__name__)
 
 SCHEMA = "mart"
-TABLES = ("dim_date", "dim_medicine", "dim_pharmacy", "dim_hospital", "dim_sales_context",
-          "dim_demand_context", "fact_hospital_demand", "agg_sales_month",
-          "agg_hospital_demand_month", "etl_batch_load", "etl_query_log")
+PHASE1_TABLES = ("dim_date", "dim_medicine", "dim_pharmacy", "dim_hospital",
+                 "dim_sales_context", "dim_demand_context", "fact_hospital_demand",
+                 "agg_sales_month", "agg_hospital_demand_month")
+# Phase 2 (IER). FactInventorySnapshot is deliberately NOT published: at 112,184
+# rows it is the Phase 2 equivalent of fact_sales, and every panel is served by
+# agg_inventory_daily, agg_expiry_bucket_daily and agg_lot_latest instead.
+IER_TABLES = ("dim_warehouse", "dim_storage_zone", "dim_lot", "dim_plant", "dim_carrier",
+              "dim_inventory_context", "dim_delivery_context", "dim_production_context",
+              "fact_inbound_delivery", "fact_production_batch",
+              "agg_inventory_daily", "agg_expiry_bucket_daily", "agg_lot_latest",
+              "agg_inbound_delivery_month", "agg_production_month")
+TABLES = PHASE1_TABLES + IER_TABLES + ("etl_batch_load", "etl_query_log")
 # Facts whose date coverage is reported in table_stats: table -> (date key column).
-DATE_COVERAGE = {"fact_sales": "SalesDateKey", "fact_hospital_demand": "DemandMonthKey"}
+DATE_COVERAGE = {"fact_sales": "SalesDateKey", "fact_hospital_demand": "DemandMonthKey",
+                 "fact_inventory_snapshot": "SnapshotDateKey",
+                 "fact_inbound_delivery": "DispatchDateKey",
+                 "fact_production_batch": "OrderDateKey"}
 COPY_BATCH = 20_000
 
 
@@ -65,6 +77,20 @@ def pg_type(duck_type: str) -> str:
     if t not in mapping:
         raise ValueError(f"no Postgres type mapped for DuckDB type {duck_type}")
     return mapping[t]
+
+
+def _present(duck: duckdb.DuckDBPyConnection, tables: tuple[str, ...]) -> list[str]:
+    """Only the tables the warehouse actually has.
+
+    Phase 2 objects do not exist until the IER mart has been built at least once,
+    and a Phase 1 publish must not fail because of that.
+    """
+    have = {r[0].lower() for r in duck.execute(
+        "SELECT table_name FROM information_schema.tables WHERE table_schema = 'main'").fetchall()}
+    missing = [t for t in tables if t.lower() not in have]
+    if missing:
+        log.info("publish: skipping tables not in the warehouse yet: %s", ", ".join(missing))
+    return [t for t in tables if t.lower() in have]
 
 
 def _columns(duck: duckdb.DuckDBPyConnection, table: str) -> list[tuple[str, str]]:
@@ -144,12 +170,19 @@ def _parity(duck, pg, published: dict[str, int]) -> list[str]:
                                  "UnfulfilledDemandPacks", "ReceivedQuantityPacks"],
         "agg_sales_month": ["QuantitySoldPacks", "NetSalesAmountUSD", "GrossMarginUSD"],
         "agg_hospital_demand_month": ["ConsumedQuantityPacks", "StockoutDays"],
+        "agg_inventory_daily": ["ClosingQuantityPacks", "StockValueUSD", "StockoutLots"],
+        "agg_lot_latest": ["ClosingQuantityPacks", "StockValueUSD"],
+        "agg_expiry_bucket_daily": ["ClosingQuantityPacks", "ValueAtRiskUSD"],
+        "fact_inbound_delivery": ["ShippedQuantityPacks", "ReceivedQuantityPacks"],
+        "fact_production_batch": ["ReleasedQuantityPacks", "RejectedQuantityPacks"],
     }
     for table, expected in published.items():
         got = pg.execute(f"SELECT count(*) FROM {SCHEMA}.{table}").fetchone()[0]
         if got != expected:
             problems.append(f"{table}: {got} rows in Postgres, {expected} in DuckDB")
     for table, cols in measures.items():
+        if table not in published:
+            continue
         d = duck.execute(f"SELECT {', '.join(f'sum({c})' for c in cols)} FROM {table}").fetchone()
         p = pg.execute(f"SELECT {', '.join(f'sum({snake(c)})' for c in cols)} "
                        f"FROM {SCHEMA}.{table}").fetchone()
@@ -162,6 +195,16 @@ def _parity(duck, pg, published: dict[str, int]) -> list[str]:
                      f"FROM {SCHEMA}.agg_sales_month").fetchone()
     if (fact[0] or 0) != (agg[0] or 0) or Decimal(str(fact[1] or 0)) != Decimal(str(agg[1] or 0)):
         problems.append(f"agg_sales_month {agg} does not equal fact_sales {fact}")
+    # Same guarantee for IER: the daily aggregate must still equal the
+    # (unpublished) snapshot fact, so nothing is lost by not publishing it.
+    if "agg_inventory_daily" in published:
+        snap = duck.execute("SELECT sum(ClosingQuantityPacks), count(*) "
+                            "FROM fact_inventory_snapshot").fetchone()
+        daily = pg.execute(f"SELECT sum(closing_quantity_packs), sum(lots) "
+                           f"FROM {SCHEMA}.agg_inventory_daily").fetchone()
+        if (snap[0] or 0) != (daily[0] or 0) or (snap[1] or 0) != (daily[1] or 0):
+            problems.append(
+                f"agg_inventory_daily {daily} does not equal fact_inventory_snapshot {snap}")
     return problems
 
 
@@ -173,6 +216,12 @@ STORAGE_TABLES = (
     ("Validated staging", "Medicine master", "staging.stg_medicine"),
     ("Validated staging", "Pharmacy sales", "staging.stg_sales"),
     ("Validated staging", "Hospital demand", "staging.stg_hospital_demand"),
+    ("Raw staging", "Production batch", "staging.raw_production_batch"),
+    ("Raw staging", "Inbound delivery", "staging.raw_inbound_delivery"),
+    ("Raw staging", "Warehouse snapshot", "staging.raw_warehouse_snapshot"),
+    ("Validated staging", "Production batch", "staging.stg_production_batch"),
+    ("Validated staging", "Inbound delivery", "staging.stg_inbound_delivery"),
+    ("Validated staging", "Warehouse snapshot", "staging.stg_warehouse_snapshot"),
 )
 READER_ROLE = "grafana_reader"
 
@@ -223,7 +272,7 @@ def run_publish() -> dict:
             pg.execute(f"CREATE SCHEMA IF NOT EXISTS {SCHEMA}")
             published: dict[str, int] = {}
             with pg.transaction():
-                for table in TABLES:
+                for table in _present(duck, TABLES):
                     published[table] = publish_table(duck, pg, table)
 
                 stats = _table_stats(duck)
