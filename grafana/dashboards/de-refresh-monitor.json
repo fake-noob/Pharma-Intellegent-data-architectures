@@ -47,6 +47,20 @@
       "targetBlank": false,
       "tooltip": "",
       "url": "",
+      "title": "Inventory and expiry",
+      "tags": [
+        "pharma-ier"
+      ]
+    },
+    {
+      "type": "dashboards",
+      "asDropdown": true,
+      "icon": "external link",
+      "includeVars": false,
+      "keepTime": false,
+      "targetBlank": false,
+      "tooltip": "",
+      "url": "",
       "title": "Pipeline",
       "tags": [
         "pharma-sdi"

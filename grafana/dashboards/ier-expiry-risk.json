@@ -47,6 +47,20 @@
       "targetBlank": false,
       "tooltip": "",
       "url": "",
+      "title": "Inventory and expiry",
+      "tags": [
+        "pharma-ier"
+      ]
+    },
+    {
+      "type": "dashboards",
+      "asDropdown": true,
+      "icon": "external link",
+      "includeVars": false,
+      "keepTime": false,
+      "targetBlank": false,
+      "tooltip": "",
+      "url": "",
       "title": "Pipeline",
       "tags": [
         "pharma-sdi"
@@ -87,14 +101,14 @@
   },
   "panels": [
     {
-      "id": 59,
+      "id": 58,
       "type": "stat",
-      "title": "Value at risk within 90 days",
+      "title": "Value at risk",
       "description": "Wholesale value of stock expiring within 90 days, at the latest snapshot date. The 90-day horizon is our definition of near-term risk, not the source's.",
       "gridPos": {
         "x": 0,
         "y": 0,
-        "w": 5,
+        "w": 4,
         "h": 4
       },
       "datasource": {
@@ -159,12 +173,12 @@
       }
     },
     {
-      "id": 60,
+      "id": 59,
       "type": "stat",
-      "title": "Packs within 90 days",
+      "title": "Packs at risk",
       "description": "Packs expiring within 90 days at the latest snapshot date.",
       "gridPos": {
-        "x": 5,
+        "x": 4,
         "y": 0,
         "w": 4,
         "h": 4
@@ -222,14 +236,14 @@
       }
     },
     {
-      "id": 61,
+      "id": 60,
       "type": "stat",
-      "title": "Lots within 90 days",
+      "title": "Lots at risk",
       "description": "Warehouse lots expiring within 90 days at the latest snapshot date.",
       "gridPos": {
-        "x": 9,
+        "x": 8,
         "y": 0,
-        "w": 3,
+        "w": 4,
         "h": 4
       },
       "datasource": {
@@ -292,14 +306,14 @@
       }
     },
     {
-      "id": 62,
+      "id": 61,
       "type": "stat",
-      "title": "Expired lots still held",
+      "title": "Expired lots",
       "description": "Lots whose expiry date has passed and which are still on the snapshot. Packs may be zero: the lot is held for disposal rather than sale.",
       "gridPos": {
         "x": 12,
         "y": 0,
-        "w": 3,
+        "w": 4,
         "h": 4
       },
       "datasource": {
@@ -358,12 +372,12 @@
       }
     },
     {
-      "id": 63,
+      "id": 62,
       "type": "stat",
-      "title": "Total stock value",
+      "title": "Total value",
       "description": "Wholesale value of all stock on hand at the latest snapshot date, across every band.",
       "gridPos": {
-        "x": 15,
+        "x": 16,
         "y": 0,
         "w": 4,
         "h": 4
@@ -422,14 +436,14 @@
       }
     },
     {
-      "id": 64,
+      "id": 63,
       "type": "stat",
-      "title": "Share of value at risk",
+      "title": "Share at risk",
       "description": "Value expiring within 90 days / total stock value x 100, at the latest snapshot date. A ratio of sums.",
       "gridPos": {
-        "x": 19,
+        "x": 20,
         "y": 0,
-        "w": 5,
+        "w": 4,
         "h": 4
       },
       "datasource": {
@@ -494,7 +508,7 @@
       }
     },
     {
-      "id": 65,
+      "id": 64,
       "type": "barchart",
       "title": "Risk matrix: value at risk by warehouse and expiry band",
       "description": "The plan's risk matrix: each warehouse's stock value split by how soon it expires. Stock over 180 days is excluded so the near-term bands stay readable. Bands run coral to blue as the horizon lengthens.",
@@ -659,7 +673,7 @@
       }
     },
     {
-      "id": 66,
+      "id": 65,
       "type": "barchart",
       "title": "Value at risk by expiry band",
       "description": "All stock on hand at the latest snapshot date, grouped by expiry band. The last band dwarfs the rest, which is the point: near-term risk is a small slice of a large stock.",
@@ -748,7 +762,7 @@
       }
     },
     {
-      "id": 67,
+      "id": 66,
       "type": "trend",
       "title": "Value expiring within 90 days, over time",
       "description": "Near-term expiry exposure at each snapshot date. Peaks are lots approaching expiry together; a fall is either disposal or sale.",
@@ -850,7 +864,7 @@
       }
     },
     {
-      "id": 68,
+      "id": 67,
       "type": "table",
       "title": "Lots closest to expiry",
       "description": "The 25 lots with stock on hand closest to expiry, newest snapshot per lot. These are the lots to move, discount or write off first.",

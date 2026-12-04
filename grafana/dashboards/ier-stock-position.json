@@ -47,6 +47,20 @@
       "targetBlank": false,
       "tooltip": "",
       "url": "",
+      "title": "Inventory and expiry",
+      "tags": [
+        "pharma-ier"
+      ]
+    },
+    {
+      "type": "dashboards",
+      "asDropdown": true,
+      "icon": "external link",
+      "includeVars": false,
+      "keepTime": false,
+      "targetBlank": false,
+      "tooltip": "",
+      "url": "",
       "title": "Pipeline",
       "tags": [
         "pharma-sdi"
@@ -221,7 +235,7 @@
       "gridPos": {
         "x": 8,
         "y": 0,
-        "w": 3,
+        "w": 4,
         "h": 4
       },
       "datasource": {
@@ -279,12 +293,12 @@
     {
       "id": 50,
       "type": "stat",
-      "title": "Lots in stockout",
+      "title": "Stockout lots",
       "description": "Lots the source flags as stocked out at the latest snapshot date.",
       "gridPos": {
-        "x": 11,
+        "x": 12,
         "y": 0,
-        "w": 3,
+        "w": 4,
         "h": 4
       },
       "datasource": {
@@ -349,12 +363,12 @@
     {
       "id": 51,
       "type": "stat",
-      "title": "Lots over 80% of bin",
+      "title": "Over 80% of bin",
       "description": "Lots filling more than 80% of their allocated bin. The 80% line is our overstock threshold, not the source's: peak observed utilisation is 87%, so a 90% rule would never fire.",
       "gridPos": {
-        "x": 14,
+        "x": 16,
         "y": 0,
-        "w": 3,
+        "w": 4,
         "h": 4
       },
       "datasource": {
@@ -422,9 +436,9 @@
       "title": "Bin utilisation",
       "description": "Packs on hand / allocated bin capacity x 100, at the latest snapshot date. A ratio of sums, not an average of per-lot percentages.",
       "gridPos": {
-        "x": 17,
+        "x": 20,
         "y": 0,
-        "w": 3,
+        "w": 4,
         "h": 4
       },
       "datasource": {
@@ -490,68 +504,6 @@
     },
     {
       "id": 53,
-      "type": "stat",
-      "title": "Warehouses",
-      "description": "Warehouses reporting stock at the latest snapshot date.",
-      "gridPos": {
-        "x": 20,
-        "y": 0,
-        "w": 4,
-        "h": 4
-      },
-      "datasource": {
-        "type": "grafana-postgresql-datasource",
-        "uid": "pharma-pg"
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "grafana-postgresql-datasource",
-            "uid": "pharma-pg"
-          },
-          "editorMode": "code",
-          "format": "table",
-          "rawQuery": true,
-          "rawSql": "SELECT count(DISTINCT warehouse_name) FROM mart.agg_inventory_daily WHERE snapshot_date = (SELECT max(snapshot_date) FROM mart.agg_inventory_daily) AND warehouse_name IN ($warehouse)",
-          "refId": "A"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "text",
-                "value": null
-              }
-            ]
-          },
-          "mappings": [],
-          "noValue": "No data"
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "none",
-        "graphMode": "none",
-        "textMode": "value",
-        "justifyMode": "auto",
-        "orientation": "auto"
-      }
-    },
-    {
-      "id": 54,
       "type": "barchart",
       "title": "Stock on hand by warehouse",
       "description": "Packs on hand per warehouse at the latest snapshot date.",
@@ -640,7 +592,7 @@
       }
     },
     {
-      "id": 55,
+      "id": 54,
       "type": "barchart",
       "title": "Bin utilisation by warehouse",
       "description": "Bin utilisation per warehouse at the latest snapshot date, with the 80% overstock line marked. Green below 70%, amber to 85%, coral above.",
@@ -740,7 +692,7 @@
       }
     },
     {
-      "id": 56,
+      "id": 55,
       "type": "trend",
       "title": "Stock on hand over time",
       "description": "Packs on hand at each snapshot date. One point per date: this is a series of balances, not a cumulative total.",
@@ -842,10 +794,10 @@
       }
     },
     {
-      "id": 57,
+      "id": 56,
       "type": "trend",
-      "title": "Lots in stockout over time",
-      "description": "Lots flagged as stocked out at each snapshot date.",
+      "title": "Peak lots in stockout by month",
+      "description": "The worst single day in each month, measured as lots flagged stocked out. A monthly peak rather than a daily series: 1,074 daily bars hide the pattern. Max is a valid reduction of a semi-additive balance; a sum across days would not be.",
       "gridPos": {
         "x": 12,
         "y": 13,
@@ -865,7 +817,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT extract(epoch FROM snapshot_date) * 1000 AS day, sum(stockout_lots) AS \"stockout lots\"\n                  FROM mart.agg_inventory_daily\n                  WHERE $__timeFilter(snapshot_date) AND warehouse_name IN ($warehouse)\n                  GROUP BY 1 ORDER BY 1",
+          "rawSql": "SELECT extract(epoch FROM date_trunc('month', snapshot_date)) * 1000 AS month,\n                         max(daily) AS \"peak stockout lots\"\n                  FROM (SELECT snapshot_date, sum(stockout_lots) AS daily\n                        FROM mart.agg_inventory_daily\n                        WHERE $__timeFilter(snapshot_date) AND warehouse_name IN ($warehouse)\n                        GROUP BY 1) d\n                  GROUP BY 1 ORDER BY 1",
           "refId": "A"
         }
       ],
@@ -917,19 +869,19 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "day"
+              "options": "month"
             },
             "properties": [
               {
                 "id": "unit",
-                "value": "time:DD MMM YY"
+                "value": "time:MMM YY"
               }
             ]
           }
         ]
       },
       "options": {
-        "xField": "day",
+        "xField": "month",
         "legend": {
           "showLegend": false,
           "displayMode": "list",
@@ -943,7 +895,7 @@
       }
     },
     {
-      "id": 58,
+      "id": 57,
       "type": "table",
       "title": "Warehouse position as at the latest snapshot",
       "description": "Every warehouse at the latest snapshot date. Sort by any column by clicking its header.",

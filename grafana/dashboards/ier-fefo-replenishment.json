@@ -47,6 +47,20 @@
       "targetBlank": false,
       "tooltip": "",
       "url": "",
+      "title": "Inventory and expiry",
+      "tags": [
+        "pharma-ier"
+      ]
+    },
+    {
+      "type": "dashboards",
+      "asDropdown": true,
+      "icon": "external link",
+      "includeVars": false,
+      "keepTime": false,
+      "targetBlank": false,
+      "tooltip": "",
+      "url": "",
       "title": "Pipeline",
       "tags": [
         "pharma-sdi"
@@ -87,14 +101,14 @@
   },
   "panels": [
     {
-      "id": 69,
+      "id": 68,
       "type": "stat",
       "title": "FEFO compliance",
       "description": "Lots picked first-expired-first-out / all lots x 100, at the latest snapshot date. A ratio of sums. The source supplies the FEFO flag; it is not recalculated here.",
       "gridPos": {
         "x": 0,
         "y": 0,
-        "w": 5,
+        "w": 4,
         "h": 4
       },
       "datasource": {
@@ -159,14 +173,14 @@
       }
     },
     {
-      "id": 70,
+      "id": 69,
       "type": "stat",
       "title": "FEFO breaches",
       "description": "Lots that broke first-expired-first-out at the latest snapshot date.",
       "gridPos": {
-        "x": 5,
+        "x": 4,
         "y": 0,
-        "w": 3,
+        "w": 4,
         "h": 4
       },
       "datasource": {
@@ -229,7 +243,7 @@
       }
     },
     {
-      "id": 71,
+      "id": 70,
       "type": "stat",
       "title": "OTIF",
       "description": "Inbound shipment lines delivered on time AND in full / all lines x 100. OTIF is stricter than on-time alone, which is why the two tiles differ.",
@@ -270,11 +284,11 @@
               },
               {
                 "color": "#F59E0B",
-                "value": 90
+                "value": 85
               },
               {
                 "color": "#10B981",
-                "value": 97
+                "value": 90
               }
             ]
           },
@@ -301,7 +315,7 @@
       }
     },
     {
-      "id": 72,
+      "id": 71,
       "type": "stat",
       "title": "On time",
       "description": "Inbound shipment lines delivered on or before the promised date / all lines x 100.",
@@ -346,7 +360,7 @@
               },
               {
                 "color": "#10B981",
-                "value": 97
+                "value": 95
               }
             ]
           },
@@ -373,9 +387,9 @@
       }
     },
     {
-      "id": 73,
+      "id": 72,
       "type": "stat",
-      "title": "Average lead time",
+      "title": "Lead time",
       "description": "Days from dispatch to actual delivery, weighted by shipment lines so a busy month counts more than a quiet one.",
       "gridPos": {
         "x": 16,
@@ -437,9 +451,9 @@
       }
     },
     {
-      "id": 74,
+      "id": 73,
       "type": "stat",
-      "title": "Damaged on inbound",
+      "title": "Damaged packs",
       "description": "Packs recorded as damaged on arrival, across all inbound shipment lines. Damage is deducted at putaway, so these packs never enter stock.",
       "gridPos": {
         "x": 20,
@@ -504,7 +518,7 @@
       }
     },
     {
-      "id": 75,
+      "id": 74,
       "type": "barchart",
       "title": "FEFO compliance by warehouse",
       "description": "FEFO compliance per warehouse at the latest snapshot date, worst first. The 95% line is our target, not the source's.",
@@ -605,10 +619,10 @@
       }
     },
     {
-      "id": 76,
+      "id": 75,
       "type": "trend",
-      "title": "FEFO compliance over time",
-      "description": "FEFO compliance at each snapshot date, as a ratio of sums across the selected warehouses.",
+      "title": "FEFO compliance by month",
+      "description": "FEFO compliance per month, as a ratio of sums: compliant lot-days divided by all lot-days in the month. Monthly rather than daily, because 1,074 daily points hide the trend.",
       "gridPos": {
         "x": 12,
         "y": 4,
@@ -628,7 +642,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT extract(epoch FROM snapshot_date) * 1000 AS day,\n                         100.0 * sum(fefo_compliant_lots) / NULLIF(sum(lots), 0) AS compliance\n                  FROM mart.agg_inventory_daily\n                  WHERE $__timeFilter(snapshot_date) AND warehouse_name IN ($warehouse)\n                  GROUP BY 1 ORDER BY 1",
+          "rawSql": "SELECT extract(epoch FROM date_trunc('month', snapshot_date)) * 1000 AS month,\n                         100.0 * sum(fefo_compliant_lots) / NULLIF(sum(lots), 0) AS compliance\n                  FROM mart.agg_inventory_daily\n                  WHERE $__timeFilter(snapshot_date) AND warehouse_name IN ($warehouse)\n                  GROUP BY 1 ORDER BY 1",
           "refId": "A"
         }
       ],
@@ -684,19 +698,19 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "day"
+              "options": "month"
             },
             "properties": [
               {
                 "id": "unit",
-                "value": "time:DD MMM YY"
+                "value": "time:MMM YY"
               }
             ]
           }
         ]
       },
       "options": {
-        "xField": "day",
+        "xField": "month",
         "legend": {
           "showLegend": false,
           "displayMode": "list",
@@ -710,10 +724,10 @@
       }
     },
     {
-      "id": 77,
+      "id": 76,
       "type": "barchart",
       "title": "OTIF by carrier",
-      "description": "On-time-in-full rate per carrier across all inbound shipment lines.",
+      "description": "On-time-in-full rate per carrier across all inbound shipment lines. Bands are set to the spread actually present in the data (86.5% to 91.0%), so the chart separates carriers instead of colouring every one of them red.",
       "gridPos": {
         "x": 0,
         "y": 13,
@@ -774,11 +788,11 @@
               },
               {
                 "color": "#F59E0B",
-                "value": 90
+                "value": 88
               },
               {
                 "color": "#10B981",
-                "value": 97
+                "value": 90
               }
             ]
           },
@@ -811,7 +825,7 @@
       }
     },
     {
-      "id": 78,
+      "id": 77,
       "type": "trend",
       "title": "Inbound packs received by month",
       "description": "Packs received into the warehouses each month. Received quantities are fully additive, unlike the stock balances on the other dashboards.",
@@ -913,7 +927,7 @@
       }
     },
     {
-      "id": 79,
+      "id": 78,
       "type": "table",
       "title": "Carrier and route performance",
       "description": "Every carrier and transport mode, ranked by OTIF, worst first. Lead days are weighted by shipment lines.",

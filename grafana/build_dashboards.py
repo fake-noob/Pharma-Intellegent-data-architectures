@@ -235,6 +235,7 @@ def _links() -> list[dict]:
     base = {"type": "dashboards", "asDropdown": True, "icon": "external link", "includeVars": False,
             "keepTime": False, "targetBlank": False, "tooltip": "", "url": ""}
     return [{**base, "title": "Sales and demand", "tags": ["pharma-bi"]},
+            {**base, "title": "Inventory and expiry", "tags": ["pharma-ier"]},
             {**base, "title": "Pipeline", "tags": ["pharma-sdi"]}]
 
 

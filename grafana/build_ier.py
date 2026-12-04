@@ -58,25 +58,22 @@ def stock_position() -> dict:
         stat("Stock value", f"SELECT sum(stock_value_usd) {at_latest}", pos(4, 0, 4, 4),
              "Closing packs valued at each medicine's wholesale price, at the latest snapshot date.",
              unit="currencyUSD", decimals=0),
-        stat("Lots on hand", f"SELECT sum(lots) {at_latest}", pos(8, 0, 3, 4),
+        stat("Lots on hand", f"SELECT sum(lots) {at_latest}", pos(8, 0, 4, 4),
              "Warehouse lots present in the latest snapshot. A lot leaves the snapshot once it is "
              "fully depleted.", unit="locale"),
-        stat("Lots in stockout", f"SELECT sum(stockout_lots) {at_latest}", pos(11, 0, 3, 4),
+        stat("Stockout lots", f"SELECT sum(stockout_lots) {at_latest}", pos(12, 0, 4, 4),
              "Lots the source flags as stocked out at the latest snapshot date.",
              thresholds=[(None, GOOD), (1, WARN), (5, CRIT)]),
-        stat("Lots over 80% of bin", f"SELECT sum(overstocked_lots) {at_latest}", pos(14, 0, 3, 4),
+        stat("Over 80% of bin", f"SELECT sum(overstocked_lots) {at_latest}", pos(16, 0, 4, 4),
              "Lots filling more than 80% of their allocated bin. The 80% line is our overstock "
              "threshold, not the source's: peak observed utilisation is 87%, so a 90% rule would "
              "never fire.", thresholds=[(None, GOOD), (1, WARN), (20, CRIT)]),
         stat("Bin utilisation",
              f"SELECT 100.0 * sum(closing_quantity_packs) / NULLIF(sum(allocated_bin_capacity_packs), 0) "
-             f"{at_latest}", pos(17, 0, 3, 4),
+             f"{at_latest}", pos(20, 0, 4, 4),
              "Packs on hand / allocated bin capacity x 100, at the latest snapshot date. A ratio of "
              "sums, not an average of per-lot percentages.", unit="percent", decimals=1,
              thresholds=[(None, GOOD), (70, WARN), (85, CRIT)]),
-        stat("Warehouses", f"SELECT count(DISTINCT warehouse_name) {at_latest}", pos(20, 0, 4, 4),
-             "Warehouses reporting stock at the latest snapshot date."),
-
         bars("Stock on hand by warehouse",
              f"""SELECT warehouse_name AS warehouse, sum(closing_quantity_packs) AS packs
                  {at_latest} GROUP BY 1 ORDER BY 2 DESC""", pos(0, 4, 12, 9),
@@ -97,13 +94,18 @@ def stock_position() -> dict:
                   GROUP BY 1 ORDER BY 1""", pos(0, 13, 12, 9),
               "Packs on hand at each snapshot date. One point per date: this is a series of balances, "
               "not a cumulative total.", x="day", x_unit="time:DD MMM YY", unit="locale", color=CYAN),
-        trend("Lots in stockout over time",
-              f"""SELECT {DAY_MS} AS day, sum(stockout_lots) AS "stockout lots"
-                  FROM mart.agg_inventory_daily
-                  WHERE $__timeFilter(snapshot_date) AND {WH_FILTER}
+        trend("Peak lots in stockout by month",
+              f"""SELECT extract(epoch FROM date_trunc('month', snapshot_date)) * 1000 AS month,
+                         max(daily) AS "peak stockout lots"
+                  FROM (SELECT snapshot_date, sum(stockout_lots) AS daily
+                        FROM mart.agg_inventory_daily
+                        WHERE $__timeFilter(snapshot_date) AND {WH_FILTER}
+                        GROUP BY 1) d
                   GROUP BY 1 ORDER BY 1""", pos(12, 13, 12, 9),
-              "Lots flagged as stocked out at each snapshot date.", x="day", x_unit="time:DD MMM YY",
-              color=CRIT, as_bars=True),
+              "The worst single day in each month, measured as lots flagged stocked out. A monthly "
+              "peak rather than a daily series: 1,074 daily bars hide the pattern. Max is a valid "
+              "reduction of a semi-additive balance; a sum across days would not be.",
+              x="month", x_unit="time:MMM YY", color=CRIT, as_bars=True),
 
         table("Warehouse position as at the latest snapshot",
               f"""SELECT warehouse_name AS warehouse, warehouse_state AS state,
@@ -139,28 +141,28 @@ def expiry_risk() -> dict:
                  f"AND {WH_FILTER}")
     near = "expiry_bucket IN ('Expired', '0-30 days', '31-60 days', '61-90 days')"
     panels = [
-        stat("Value at risk within 90 days",
-             f"SELECT sum(value_at_risk_usd) {at_latest} AND {near}", pos(0, 0, 5, 4),
+        stat("Value at risk",
+             f"SELECT sum(value_at_risk_usd) {at_latest} AND {near}", pos(0, 0, 4, 4),
              "Wholesale value of stock expiring within 90 days, at the latest snapshot date. "
              "The 90-day horizon is our definition of near-term risk, not the source's.",
              unit="currencyUSD", decimals=0, thresholds=[(None, GOOD), (10000, WARN), (50000, CRIT)]),
-        stat("Packs within 90 days",
-             f"SELECT sum(closing_quantity_packs) {at_latest} AND {near}", pos(5, 0, 4, 4),
+        stat("Packs at risk",
+             f"SELECT sum(closing_quantity_packs) {at_latest} AND {near}", pos(4, 0, 4, 4),
              "Packs expiring within 90 days at the latest snapshot date.", unit="locale"),
-        stat("Lots within 90 days", f"SELECT sum(lots) {at_latest} AND {near}", pos(9, 0, 3, 4),
+        stat("Lots at risk", f"SELECT sum(lots) {at_latest} AND {near}", pos(8, 0, 4, 4),
              "Warehouse lots expiring within 90 days at the latest snapshot date.",
              thresholds=[(None, GOOD), (1, WARN), (10, CRIT)]),
-        stat("Expired lots still held",
-             f"SELECT sum(lots) {at_latest} AND expiry_bucket = 'Expired'", pos(12, 0, 3, 4),
+        stat("Expired lots",
+             f"SELECT sum(lots) {at_latest} AND expiry_bucket = 'Expired'", pos(12, 0, 4, 4),
              "Lots whose expiry date has passed and which are still on the snapshot. Packs may be "
              "zero: the lot is held for disposal rather than sale.",
              thresholds=[(None, GOOD), (1, CRIT)]),
-        stat("Total stock value", f"SELECT sum(value_at_risk_usd) {at_latest}", pos(15, 0, 4, 4),
+        stat("Total value", f"SELECT sum(value_at_risk_usd) {at_latest}", pos(16, 0, 4, 4),
              "Wholesale value of all stock on hand at the latest snapshot date, across every band.",
              unit="currencyUSD", decimals=0),
-        stat("Share of value at risk",
+        stat("Share at risk",
              f"""SELECT 100.0 * sum(value_at_risk_usd) FILTER (WHERE {near})
-                      / NULLIF(sum(value_at_risk_usd), 0) {at_latest}""", pos(19, 0, 5, 4),
+                      / NULLIF(sum(value_at_risk_usd), 0) {at_latest}""", pos(20, 0, 4, 4),
              "Value expiring within 90 days / total stock value x 100, at the latest snapshot date. "
              "A ratio of sums.", unit="percent", decimals=2,
              thresholds=[(None, GOOD), (1, WARN), (5, CRIT)]),
@@ -235,28 +237,28 @@ def fefo_replenishment() -> dict:
     panels = [
         stat("FEFO compliance",
              f"""SELECT 100.0 * sum(fefo_compliant_lots) / NULLIF(sum(lots), 0) {inv}""",
-             pos(0, 0, 5, 4),
+             pos(0, 0, 4, 4),
              "Lots picked first-expired-first-out / all lots x 100, at the latest snapshot date. "
              "A ratio of sums. The source supplies the FEFO flag; it is not recalculated here.",
              unit="percent", decimals=2, thresholds=[(None, CRIT), (95, WARN), (99, GOOD)]),
-        stat("FEFO breaches", f"SELECT sum(fefo_breach_lots) {inv}", pos(5, 0, 3, 4),
+        stat("FEFO breaches", f"SELECT sum(fefo_breach_lots) {inv}", pos(4, 0, 4, 4),
              "Lots that broke first-expired-first-out at the latest snapshot date.",
              thresholds=[(None, GOOD), (1, WARN), (5, CRIT)]),
         stat("OTIF", f"""SELECT 100.0 * sum(otif_lines) / NULLIF(sum(shipment_lines), 0) {dlv}""",
              pos(8, 0, 4, 4),
              "Inbound shipment lines delivered on time AND in full / all lines x 100. OTIF is "
              "stricter than on-time alone, which is why the two tiles differ.",
-             unit="percent", decimals=2, thresholds=[(None, CRIT), (90, WARN), (97, GOOD)]),
+             unit="percent", decimals=2, thresholds=[(None, CRIT), (85, WARN), (90, GOOD)]),
         stat("On time", f"""SELECT 100.0 * sum(on_time_lines) / NULLIF(sum(shipment_lines), 0) {dlv}""",
              pos(12, 0, 4, 4),
              "Inbound shipment lines delivered on or before the promised date / all lines x 100.",
-             unit="percent", decimals=2, thresholds=[(None, CRIT), (90, WARN), (97, GOOD)]),
-        stat("Average lead time",
+             unit="percent", decimals=2, thresholds=[(None, CRIT), (90, WARN), (95, GOOD)]),
+        stat("Lead time",
              f"""SELECT sum(avg_lead_time_days * shipment_lines) / NULLIF(sum(shipment_lines), 0) {dlv}""",
              pos(16, 0, 4, 4),
              "Days from dispatch to actual delivery, weighted by shipment lines so a busy month "
              "counts more than a quiet one.", unit="d", decimals=2),
-        stat("Damaged on inbound", f"SELECT sum(damaged_quantity_packs) {dlv}", pos(20, 0, 4, 4),
+        stat("Damaged packs", f"SELECT sum(damaged_quantity_packs) {dlv}", pos(20, 0, 4, 4),
              "Packs recorded as damaged on arrival, across all inbound shipment lines. Damage is "
              "deducted at putaway, so these packs never enter stock.", unit="locale",
              thresholds=[(None, GOOD), (1, WARN)]),
@@ -268,23 +270,26 @@ def fefo_replenishment() -> dict:
              "FEFO compliance per warehouse at the latest snapshot date, worst first. The 95% line is "
              "our target, not the source's.", unit="percent", decimals=2, soft_max=100,
              thresholds=[(None, CRIT), (95, WARN), (99, GOOD)], threshold_style="dashed"),
-        trend("FEFO compliance over time",
-              f"""SELECT {DAY_MS} AS day,
+        trend("FEFO compliance by month",
+              f"""SELECT extract(epoch FROM date_trunc('month', snapshot_date)) * 1000 AS month,
                          100.0 * sum(fefo_compliant_lots) / NULLIF(sum(lots), 0) AS compliance
                   FROM mart.agg_inventory_daily
                   WHERE $__timeFilter(snapshot_date) AND {WH_FILTER}
                   GROUP BY 1 ORDER BY 1""", pos(12, 4, 12, 9),
-              "FEFO compliance at each snapshot date, as a ratio of sums across the selected "
-              "warehouses.", x="day", x_unit="time:DD MMM YY", unit="percent", decimals=1,
+              "FEFO compliance per month, as a ratio of sums: compliant lot-days divided by all "
+              "lot-days in the month. Monthly rather than daily, because 1,074 daily points hide "
+              "the trend.", x="month", x_unit="time:MMM YY", unit="percent", decimals=1,
               color=GOOD, soft_min=90, soft_max=100),
 
         bars("OTIF by carrier",
              f"""SELECT carrier_name AS carrier,
                         100.0 * sum(otif_lines) / NULLIF(sum(shipment_lines), 0) AS otif
                  {dlv} GROUP BY 1 ORDER BY 2 DESC""", pos(0, 13, 12, 9),
-             "On-time-in-full rate per carrier across all inbound shipment lines.",
+             "On-time-in-full rate per carrier across all inbound shipment lines. Bands are set "
+             "to the spread actually present in the data (86.5% to 91.0%), so the chart separates "
+             "carriers instead of colouring every one of them red.",
              unit="percent", decimals=2, soft_max=100,
-             thresholds=[(None, CRIT), (90, WARN), (97, GOOD)], threshold_style="dashed"),
+             thresholds=[(None, CRIT), (88, WARN), (90, GOOD)], threshold_style="dashed"),
         trend("Inbound packs received by month",
               f"""SELECT extract(epoch FROM to_date(year_month, 'YYYY-MM')) * 1000 AS month,
                          sum(received_quantity_packs) AS "received packs"
