@@ -1,12 +1,12 @@
 # Phase 1 verification report
 
-Generated 2026-11-29 12:10 UTC · run `20261129T121020Z-1e8d20` · **32/32 checks passed**
+Generated 2026-12-07 05:21 UTC · run `20261207T052058Z-ca1334` · **41/41 checks passed**
 
 ## Warehouse contents
 
 | Object | Rows |
 |---|---|
-| dim_date | 1,462 |
+| dim_date | 2,558 |
 | dim_medicine | 69 |
 | dim_pharmacy | 61 |
 | dim_hospital | 13 |
@@ -19,7 +19,9 @@ Generated 2026-11-29 12:10 UTC · run `20261129T121020Z-1e8d20` · **32/32 check
 
 ## Data-quality issues by rule
 
-No rejected or warned rows.
+| Source | Severity | Rule | Detail | Rows |
+|---|---|---|---|---|
+| warehouse_snapshot | warn | closing_exceeds_bin_capacity |  | 1,658 |
 
 ## Checks
 
@@ -27,10 +29,10 @@ No rejected or warned rows.
 |---|---|---|
 | source_vs_raw[05_pharmacy_sales_data.csv] | PASS | reconciled with the source file on 2026-11-28 20:22 UTC; not re-read (VERIFY_FULL=1 re-checks) |
 | source_vs_raw[05_pharmacy_sales_data_refresh1.csv] | PASS | reconciled with the source file on 2026-11-29 12:01 UTC; not re-read (VERIFY_FULL=1 re-checks) |
-| source_vs_raw[05_pharmacy_sales_data_refresh2.csv] | PASS | csv rows=48,600 raw rows=48,600; measures compared=8; mismatches=none |
+| source_vs_raw[05_pharmacy_sales_data_refresh2.csv] | PASS | reconciled with the source file on 2026-11-29 12:10 UTC; not re-read (VERIFY_FULL=1 re-checks) |
 | source_vs_raw[06_hospital_demand_data.csv] | PASS | reconciled with the source file on 2026-11-28 20:23 UTC; not re-read (VERIFY_FULL=1 re-checks) |
 | source_vs_raw[06_hospital_demand_data_refresh1.csv] | PASS | reconciled with the source file on 2026-11-29 12:01 UTC; not re-read (VERIFY_FULL=1 re-checks) |
-| source_vs_raw[06_hospital_demand_data_refresh2.csv] | PASS | csv rows=2,268 raw rows=2,268; measures compared=12; mismatches=none |
+| source_vs_raw[06_hospital_demand_data_refresh2.csv] | PASS | reconciled with the source file on 2026-11-29 12:10 UTC; not re-read (VERIFY_FULL=1 re-checks) |
 | batch_accounting[1:medicine_master] | PASS | read=63 valid=63 rejected=0 warnings=0 |
 | batch_accounting[2:pharmacy_sales] | PASS | read=500,000 valid=500,000 rejected=0 warnings=0 |
 | batch_accounting[3:hospital_demand] | PASS | read=27,216 valid=27,216 rejected=0 warnings=0 |
@@ -39,6 +41,15 @@ No rejected or warned rows.
 | batch_accounting[6:medicine_master] | PASS | read=63 valid=63 rejected=0 warnings=0 |
 | batch_accounting[7:pharmacy_sales] | PASS | read=48,600 valid=48,600 rejected=0 warnings=0 |
 | batch_accounting[8:hospital_demand] | PASS | read=2,268 valid=2,268 rejected=0 warnings=0 |
+| batch_accounting[9:production_batch] | PASS | read=561 valid=561 rejected=0 warnings=0 |
+| batch_accounting[10:inbound_delivery] | PASS | read=999 valid=999 rejected=0 warnings=0 |
+| batch_accounting[11:warehouse_snapshot] | PASS | read=112,184 valid=112,184 rejected=0 warnings=0 |
+| batch_accounting[22:production_batch] | PASS | read=46 valid=46 rejected=0 warnings=0 |
+| batch_accounting[23:inbound_delivery] | PASS | read=53 valid=53 rejected=0 warnings=0 |
+| batch_accounting[24:warehouse_snapshot] | PASS | read=9,221 valid=9,221 rejected=0 warnings=376 |
+| batch_accounting[28:production_batch] | PASS | read=46 valid=46 rejected=0 warnings=0 |
+| batch_accounting[29:inbound_delivery] | PASS | read=55 valid=55 rejected=0 warnings=0 |
+| batch_accounting[30:warehouse_snapshot] | PASS | read=8,227 valid=8,227 rejected=0 warnings=1,282 |
 | staging_vs_mart[fact_sales] | PASS | staging rows=597,200 mart rows=597,200; mismatched measures=none |
 | staging_vs_mart[fact_hospital_demand] | PASS | staging rows=31,752 mart rows=31,752; mismatched measures=none |
 | fk[fact_sales.SalesDateKey] | PASS | unknown-member rows=0 dangling rows=0 |
@@ -62,7 +73,7 @@ No rejected or warned rows.
 
 ### q1_forecast_vs_consumption_by_class
 
-40.2 ms · 2,058 rows
+58.8 ms · 2,058 rows
 
 | YearMonth | TherapeuticClass | ForecastPacks | ConsumedPacks | VariancePacks | VariancePct | WapePct |
 |---|---|---|---|---|---|---|
@@ -83,7 +94,7 @@ _2,058 rows total; first 12 shown._
 
 ### q1b_largest_forecast_variance_medicines
 
-15.2 ms · 10 rows
+12.6 ms · 10 rows
 
 | MedicineID | GenericName | TherapeuticClass | ForecastPacks | ConsumedPacks | VariancePacks | VariancePct | WapePct |
 |---|---|---|---|---|---|---|---|
@@ -100,7 +111,7 @@ _2,058 rows total; first 12 shown._
 
 ### q2_unfulfilled_demand_hotspots
 
-11.3 ms · 15 rows
+22.4 ms · 15 rows
 
 | HospitalID | HospitalName | MedicineID | GenericName | UnfulfilledPacks | RequestedPacks | ReceivedPacks | RequestFillRatePct | UnfulfilledRatePct | StockoutDays | MonthsWithStockout | WorstMonthServiceLevelPct |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -121,7 +132,7 @@ _15 rows total; first 12 shown._
 
 ### q2b_unfulfilled_by_month
 
-10.4 ms · 42 rows
+8.6 ms · 42 rows
 
 | YearMonth | RequestedPacks | ReceivedPacks | RequestFillRatePct | UnfulfilledPacks | StockoutDays |
 |---|---|---|---|---|---|
@@ -142,7 +153,7 @@ _42 rows total; first 12 shown._
 
 ### q3_sales_vs_hospital_by_medicine_month
 
-66.6 ms · 2,646 rows
+60.7 ms · 2,646 rows
 
 | YearMonth | MedicineID | GenericName | TherapeuticClass | SalesPacks | NetSalesUSD | HospitalForecastPacks | HospitalConsumedPacks | HospitalUnfulfilledPacks |
 |---|---|---|---|---|---|---|---|---|
@@ -163,7 +174,7 @@ _2,646 rows total; first 12 shown._
 
 ### q3b_rising_sales_with_unmet_hospital_demand
 
-32.8 ms · 13 rows
+51.1 ms · 13 rows
 
 | MedicineID | GenericName | TherapeuticClass | PriorPacks | RecentPacks | SalesGrowthPct | RecentUnfulfilledPacks | RecentStockoutDays |
 |---|---|---|---|---|---|---|---|
@@ -184,7 +195,7 @@ _13 rows total; first 12 shown._
 
 ### q4_channel_revenue_and_margin
 
-27.6 ms · 12 rows
+35.2 ms · 12 rows
 
 | SalesYear | ChannelGroup | Transactions | PacksSold | PacksReturned | NetSalesUSD | RevenueSharePct | GrossMarginUSD | GrossMarginRatePct |
 |---|---|---|---|---|---|---|---|---|
@@ -203,7 +214,7 @@ _13 rows total; first 12 shown._
 
 ### q5_fast_slow_movers
 
-28.2 ms · 20 rows
+42.9 ms · 20 rows
 
 | Mover | MedicineID | GenericName | TherapeuticClass | DiseaseCategory | ColdChainFlag | PacksLast12M | NetSalesLast12M | FastRank | SlowRank | RankInClass |
 |---|---|---|---|---|---|---|---|---|---|---|

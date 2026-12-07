@@ -22,9 +22,12 @@ from . import DEFAULT_SEED, MASTER_CHANGES, PLANS, RefreshPlan
 from . import dictionary
 from .common import (DEMAND_FILE, MASTER_FILE, OUT_DIR, SALES_FILE, refresh_name, rng_for)
 from .hospital import generate_hospital
+from .warehouse import (BATCH_FILE, DELIVERY_FILE, SNAPSHOT_FILE,
+                        generate_ier)
 from .master import master_as_of
 from .sales import generate_sales, next_ids
-from ..sources import HOSPITAL_DEMAND, MEDICINE, SALES
+from ..sources import (HOSPITAL_DEMAND, INBOUND_DELIVERY, MEDICINE, PRODUCTION_BATCH, SALES,
+                       WAREHOUSE_SNAPSHOT)
 
 log = logging.getLogger(__name__)
 
@@ -73,6 +76,30 @@ def generate_refresh(plan: RefreshPlan, seed: int) -> dict:
         consumed_packs=int(num("ConsumedQuantityPacks").sum()),
         unfulfilled_packs=int(num("UnfulfilledDemandPacks").sum()),
         stockout_rows=int((num("StockoutDays") > 0).sum())))
+
+    # Phase 2 (IER). The snapshot is simulated forward from the state at the end of
+    # history, so these three files must be generated together and in this order.
+    ier = generate_ier(plan, rng_for(seed, plan.number, 3), list(PRODUCTION_BATCH.columns),
+                       list(INBOUND_DELIVERY.columns), list(WAREHOUSE_SNAPSHOT.columns))
+    for key, base, extra in (
+            ("batches", BATCH_FILE, lambda df: {
+                "released_packs": int(df.ReleasedQuantityPacks.astype(int).sum()),
+                "period": f"{df.OrderDate.min()} to {df.OrderDate.max()}"}),
+            ("deliveries", DELIVERY_FILE, lambda df: {
+                "shipments": int(df.ShipmentID.nunique()),
+                "shipped_packs": int(df.ShippedQuantityPacks.astype(int).sum()),
+                "period": f"{df.DispatchDate.min()} to {df.DispatchDate.max()}"}),
+            ("snapshots", SNAPSHOT_FILE, lambda df: {
+                "lots": int(df.WarehouseLotID.nunique()),
+                "snapshot_days": int(df.SnapshotDate.nunique()),
+                "closing_packs_last_day": int(
+                    df[df.SnapshotDate == df.SnapshotDate.max()].ClosingQuantityPacks.astype(int).sum()),
+                "period": f"{df.SnapshotDate.min()} to {df.SnapshotDate.max()}"})):
+        df = ier[key]
+        path = folder / refresh_name(base, plan.number)
+        _write(df, path)
+        info = extra(df)
+        files.append(_entry(path, df, info.pop("period"), **info))
 
     log.info("refresh %s generated in %.1fs: %s", plan.number, time.perf_counter() - t0,
              {f["file"]: f["rows"] for f in files})

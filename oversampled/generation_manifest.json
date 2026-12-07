@@ -27,6 +27,30 @@
           "consumed_packs": 518006,
           "unfulfilled_packs": 528,
           "stockout_rows": 17
+        },
+        {
+          "file": "02_manufacturing_data_refresh1.csv",
+          "rows": 46,
+          "size_mb": 0.02,
+          "period": "2026-01-01 to 2026-03-31",
+          "released_packs": 738615
+        },
+        {
+          "file": "03_manufacturer_delivery_data_refresh1.csv",
+          "rows": 53,
+          "size_mb": 0.02,
+          "period": "2026-01-22 to 2026-05-01",
+          "shipments": 46,
+          "shipped_packs": 738615
+        },
+        {
+          "file": "04_warehouse_data_refresh1.csv",
+          "rows": 9221,
+          "size_mb": 2.73,
+          "period": "2026-01-01 to 2026-03-31",
+          "lots": 169,
+          "snapshot_days": 90,
+          "closing_packs_last_day": 650955
         }
       ]
     },
@@ -70,6 +94,30 @@
           "consumed_packs": 475781,
           "unfulfilled_packs": 391,
           "stockout_rows": 14
+        },
+        {
+          "file": "02_manufacturing_data_refresh2.csv",
+          "rows": 46,
+          "size_mb": 0.02,
+          "period": "2026-04-01 to 2026-06-30",
+          "released_packs": 843591
+        },
+        {
+          "file": "03_manufacturer_delivery_data_refresh2.csv",
+          "rows": 55,
+          "size_mb": 0.02,
+          "period": "2026-04-20 to 2026-08-02",
+          "shipments": 46,
+          "shipped_packs": 843591
+        },
+        {
+          "file": "04_warehouse_data_refresh2.csv",
+          "rows": 8227,
+          "size_mb": 2.44,
+          "period": "2026-04-01 to 2026-06-30",
+          "lots": 126,
+          "snapshot_days": 91,
+          "closing_packs_last_day": 656046
         }
       ]
     }

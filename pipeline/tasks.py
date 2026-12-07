@@ -23,6 +23,7 @@ from pathlib import Path
 from .config import settings
 from .generate import DEFAULT_SEED, MASTER_CHANGES, PLANS
 from .generate.common import (DEMAND_FILE, MASTER_FILE, OUT_DIR, SALES_FILE, refresh_name)
+from .generate.warehouse import BATCH_FILE, DELIVERY_FILE, SNAPSHOT_FILE
 
 log = logging.getLogger(__name__)
 
@@ -31,7 +32,11 @@ MAX_REJECT_RATE = float(os.environ.get("DQ_MAX_REJECT_RATE", "0.01"))
 
 
 def refresh_files(refresh: int) -> list[Path]:
-    names = [refresh_name(SALES_FILE, refresh), refresh_name(DEMAND_FILE, refresh)]
+    # Staging order matters: medicines before the facts that reference them, and within
+    # Phase 2, batches before the shipments that carry them and the lots they become.
+    names = [refresh_name(SALES_FILE, refresh), refresh_name(DEMAND_FILE, refresh),
+             refresh_name(BATCH_FILE, refresh), refresh_name(DELIVERY_FILE, refresh),
+             refresh_name(SNAPSHOT_FILE, refresh)]
     if refresh in MASTER_CHANGES:
         names.insert(0, refresh_name(MASTER_FILE, refresh))
     return [OUT_DIR / PLANS[refresh].label / n for n in names]
@@ -113,6 +118,13 @@ def load() -> dict:
     """Load validated batches into the DuckDB star schemas."""
     from .mart import run_mart_load
     return run_mart_load()
+
+
+def load_ier() -> dict:
+    """Load validated IER batches into the DuckDB IER star schemas and rebuild its
+    serving aggregates. Separate from ``load`` so a Phase 1 refresh is unaffected."""
+    from .mart_ier import run_ier_mart_load
+    return run_ier_mart_load()
 
 
 def verify() -> dict:

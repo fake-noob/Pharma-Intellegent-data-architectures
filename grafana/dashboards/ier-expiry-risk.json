@@ -124,7 +124,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT sum(value_at_risk_usd) FROM mart.agg_expiry_bucket_daily WHERE snapshot_date = (SELECT max(snapshot_date) FROM mart.agg_expiry_bucket_daily) AND warehouse_name IN ($warehouse) AND expiry_bucket IN ('Expired', '0-30 days', '31-60 days', '61-90 days')",
+          "rawSql": "SELECT coalesce(sum(value_at_risk_usd), 0) FROM mart.agg_expiry_bucket_daily WHERE snapshot_date = (SELECT max(snapshot_date) FROM mart.agg_expiry_bucket_daily) AND warehouse_name IN ($warehouse) AND expiry_bucket IN ('Expired', '0-30 days', '31-60 days', '61-90 days')",
           "refId": "A"
         }
       ],
@@ -196,7 +196,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT sum(closing_quantity_packs) FROM mart.agg_expiry_bucket_daily WHERE snapshot_date = (SELECT max(snapshot_date) FROM mart.agg_expiry_bucket_daily) AND warehouse_name IN ($warehouse) AND expiry_bucket IN ('Expired', '0-30 days', '31-60 days', '61-90 days')",
+          "rawSql": "SELECT coalesce(sum(closing_quantity_packs), 0) FROM mart.agg_expiry_bucket_daily WHERE snapshot_date = (SELECT max(snapshot_date) FROM mart.agg_expiry_bucket_daily) AND warehouse_name IN ($warehouse) AND expiry_bucket IN ('Expired', '0-30 days', '31-60 days', '61-90 days')",
           "refId": "A"
         }
       ],
@@ -259,7 +259,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT sum(lots) FROM mart.agg_expiry_bucket_daily WHERE snapshot_date = (SELECT max(snapshot_date) FROM mart.agg_expiry_bucket_daily) AND warehouse_name IN ($warehouse) AND expiry_bucket IN ('Expired', '0-30 days', '31-60 days', '61-90 days')",
+          "rawSql": "SELECT coalesce(sum(lots), 0) FROM mart.agg_expiry_bucket_daily WHERE snapshot_date = (SELECT max(snapshot_date) FROM mart.agg_expiry_bucket_daily) AND warehouse_name IN ($warehouse) AND expiry_bucket IN ('Expired', '0-30 days', '31-60 days', '61-90 days')",
           "refId": "A"
         }
       ],
@@ -329,7 +329,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT sum(lots) FROM mart.agg_expiry_bucket_daily WHERE snapshot_date = (SELECT max(snapshot_date) FROM mart.agg_expiry_bucket_daily) AND warehouse_name IN ($warehouse) AND expiry_bucket = 'Expired'",
+          "rawSql": "SELECT coalesce(sum(lots), 0) FROM mart.agg_expiry_bucket_daily WHERE snapshot_date = (SELECT max(snapshot_date) FROM mart.agg_expiry_bucket_daily) AND warehouse_name IN ($warehouse) AND expiry_bucket = 'Expired'",
           "refId": "A"
         }
       ],

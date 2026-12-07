@@ -8,9 +8,15 @@ Synthetic refresh batches that extend the supplied 2023-2025 Phase 1 data. Each 
 |---|---|--:|---|--:|
 | 1 | `05_pharmacy_sales_data_refresh1.csv` | 48,600 | 2026-01-01 to 2026-03-31 | 21.2 |
 | 1 | `06_hospital_demand_data_refresh1.csv` | 2,268 | 2026-01-01 to 2026-03-01 | 0.7 |
+| 1 | `02_manufacturing_data_refresh1.csv` | 46 | 2026-01-01 to 2026-03-31 | 0.0 |
+| 1 | `03_manufacturer_delivery_data_refresh1.csv` | 53 | 2026-01-22 to 2026-05-01 | 0.0 |
+| 1 | `04_warehouse_data_refresh1.csv` | 9,221 | 2026-01-01 to 2026-03-31 | 2.7 |
 | 2 | `01_master_data_refresh2.csv` | 63 | effective 2026-04-01 | 0.0 |
 | 2 | `05_pharmacy_sales_data_refresh2.csv` | 48,600 | 2026-04-01 to 2026-06-30 | 21.2 |
 | 2 | `06_hospital_demand_data_refresh2.csv` | 2,268 | 2026-04-01 to 2026-06-01 | 0.7 |
+| 2 | `02_manufacturing_data_refresh2.csv` | 46 | 2026-04-01 to 2026-06-30 | 0.0 |
+| 2 | `03_manufacturer_delivery_data_refresh2.csv` | 55 | 2026-04-20 to 2026-08-02 | 0.0 |
+| 2 | `04_warehouse_data_refresh2.csv` | 8,227 | 2026-04-01 to 2026-06-30 | 2.4 |
 
 Generated with seed `20261` (`python -m pipeline.generate`); the same seed reproduces the files byte for byte. Row counts, totals and checks per refresh are in `generation_manifest.json`.
 

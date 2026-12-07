@@ -61,10 +61,10 @@ def stock_position() -> dict:
         stat("Lots on hand", f"SELECT sum(lots) {at_latest}", pos(8, 0, 4, 4),
              "Warehouse lots present in the latest snapshot. A lot leaves the snapshot once it is "
              "fully depleted.", unit="locale"),
-        stat("Stockout lots", f"SELECT sum(stockout_lots) {at_latest}", pos(12, 0, 4, 4),
+        stat("Stockout lots", f"SELECT coalesce(sum(stockout_lots), 0) {at_latest}", pos(12, 0, 4, 4),
              "Lots the source flags as stocked out at the latest snapshot date.",
              thresholds=[(None, GOOD), (1, WARN), (5, CRIT)]),
-        stat("Over 80% of bin", f"SELECT sum(overstocked_lots) {at_latest}", pos(16, 0, 4, 4),
+        stat("Over 80% of bin", f"SELECT coalesce(sum(overstocked_lots), 0) {at_latest}", pos(16, 0, 4, 4),
              "Lots filling more than 80% of their allocated bin. The 80% line is our overstock "
              "threshold, not the source's: peak observed utilisation is 87%, so a 90% rule would "
              "never fire.", thresholds=[(None, GOOD), (1, WARN), (20, CRIT)]),
@@ -142,18 +142,18 @@ def expiry_risk() -> dict:
     near = "expiry_bucket IN ('Expired', '0-30 days', '31-60 days', '61-90 days')"
     panels = [
         stat("Value at risk",
-             f"SELECT sum(value_at_risk_usd) {at_latest} AND {near}", pos(0, 0, 4, 4),
+             f"SELECT coalesce(sum(value_at_risk_usd), 0) {at_latest} AND {near}", pos(0, 0, 4, 4),
              "Wholesale value of stock expiring within 90 days, at the latest snapshot date. "
              "The 90-day horizon is our definition of near-term risk, not the source's.",
              unit="currencyUSD", decimals=0, thresholds=[(None, GOOD), (10000, WARN), (50000, CRIT)]),
         stat("Packs at risk",
-             f"SELECT sum(closing_quantity_packs) {at_latest} AND {near}", pos(4, 0, 4, 4),
+             f"SELECT coalesce(sum(closing_quantity_packs), 0) {at_latest} AND {near}", pos(4, 0, 4, 4),
              "Packs expiring within 90 days at the latest snapshot date.", unit="locale"),
-        stat("Lots at risk", f"SELECT sum(lots) {at_latest} AND {near}", pos(8, 0, 4, 4),
+        stat("Lots at risk", f"SELECT coalesce(sum(lots), 0) {at_latest} AND {near}", pos(8, 0, 4, 4),
              "Warehouse lots expiring within 90 days at the latest snapshot date.",
              thresholds=[(None, GOOD), (1, WARN), (10, CRIT)]),
         stat("Expired lots",
-             f"SELECT sum(lots) {at_latest} AND expiry_bucket = 'Expired'", pos(12, 0, 4, 4),
+             f"SELECT coalesce(sum(lots), 0) {at_latest} AND expiry_bucket = 'Expired'", pos(12, 0, 4, 4),
              "Lots whose expiry date has passed and which are still on the snapshot. Packs may be "
              "zero: the lot is held for disposal rather than sale.",
              thresholds=[(None, GOOD), (1, CRIT)]),
@@ -241,7 +241,7 @@ def fefo_replenishment() -> dict:
              "Lots picked first-expired-first-out / all lots x 100, at the latest snapshot date. "
              "A ratio of sums. The source supplies the FEFO flag; it is not recalculated here.",
              unit="percent", decimals=2, thresholds=[(None, CRIT), (95, WARN), (99, GOOD)]),
-        stat("FEFO breaches", f"SELECT sum(fefo_breach_lots) {inv}", pos(4, 0, 4, 4),
+        stat("FEFO breaches", f"SELECT coalesce(sum(fefo_breach_lots), 0) {inv}", pos(4, 0, 4, 4),
              "Lots that broke first-expired-first-out at the latest snapshot date.",
              thresholds=[(None, GOOD), (1, WARN), (5, CRIT)]),
         stat("OTIF", f"""SELECT 100.0 * sum(otif_lines) / NULLIF(sum(shipment_lines), 0) {dlv}""",
@@ -258,7 +258,7 @@ def fefo_replenishment() -> dict:
              pos(16, 0, 4, 4),
              "Days from dispatch to actual delivery, weighted by shipment lines so a busy month "
              "counts more than a quiet one.", unit="d", decimals=2),
-        stat("Damaged packs", f"SELECT sum(damaged_quantity_packs) {dlv}", pos(20, 0, 4, 4),
+        stat("Damaged packs", f"SELECT coalesce(sum(damaged_quantity_packs), 0) {dlv}", pos(20, 0, 4, 4),
              "Packs recorded as damaged on arrival, across all inbound shipment lines. Damage is "
              "deducted at putaway, so these packs never enter stock.", unit="locale",
              thresholds=[(None, GOOD), (1, WARN)]),
