@@ -26,8 +26,8 @@ import psycopg
 from .config import settings
 from .db import pg_connect
 from .ingest import ensure_raw_schema
-from .sources import (HOSPITAL_DEMAND, INBOUND_DELIVERY, MEDICINE, PRODUCTION_BATCH,
-                      SALES, WAREHOUSE_SNAPSHOT, Source, snake)
+from .sources import (HOSPITAL_DEMAND, INBOUND_DELIVERY, IOT_READING, MEDICINE,
+                      PRODUCTION_BATCH, SALES, WAREHOUSE_SNAPSHOT, Source, snake)
 
 log = logging.getLogger(__name__)
 
@@ -62,6 +62,9 @@ TYPES.update({
     "dec(12,2)": _decimal(12, 2),
     "dec(12,4)": _decimal(12, 4),
     "dec(14,2)": _decimal(14, 2),
+    # Latitude/longitude carry 6 decimal places (~0.1 m); dec(12,4) would
+    # round every sensor fix by up to ~10 m.
+    "dec(9,6)": _decimal(9, 6),
 })
 
 
@@ -409,9 +412,90 @@ WAREHOUSE_SNAPSHOT_SPEC = StagingSpec(
               "ON staging.stg_warehouse_snapshot (snapshot_date);",
 )
 
+IOT_READING_SPEC = StagingSpec(
+    source=IOT_READING,
+    table="staging.stg_iot_reading",
+    columns=(
+        Col("SensorReadingID", "text", True), Col("DeviceID", "text", True),
+        Col("DeviceType", "text"), Col("AssetType", "text", True),
+        # A reading sits on a shipment OR in a warehouse zone, never both:
+        # 71.7% of rows have no ShipmentID, the other 28.3% have no WarehouseID,
+        # so neither pair can be required and the split is checked by rule below.
+        Col("ShipmentID", "text"), Col("SSCC18", "bigint"),
+        Col("WarehouseID", "text"), Col("StorageZoneID", "text"),
+        Col("EventTimestampUTC", "ts", True), Col("IngestionTimestampUTC", "ts", True),
+        Col("EventSequenceNumber", "int", True),
+        Col("TemperatureC", "dec(5,2)", True), Col("RelativeHumidityPct", "dec(5,2)", True),
+        Col("Latitude", "dec(9,6)"), Col("Longitude", "dec(9,6)"),
+        Col("DoorOpenFlag", "flag"), Col("ShockG", "dec(8,3)"),
+        Col("BatteryLevelPct", "dec(5,2)"),
+        # Signal strength is negative by definition (-96..-48 dBm), so it is
+        # deliberately absent from the non-negative list below.
+        Col("SignalStrengthDbm", "int"),
+        # The product's own storage limits, carried on every reading: the breach
+        # flags are judged against these, not against the medicine master.
+        Col("StorageMinTempC", "int", True), Col("StorageMaxTempC", "int", True),
+        Col("MaxHumidityPct", "int", True),
+        Col("TemperatureBreachFlag", "flag"), Col("HumidityBreachFlag", "flag"),
+        Col("ThresholdBreachFlag", "flag"), Col("AlertSeverity", "text"),
+        Col("ReadingQuality", "text"), Col("DataLatencySeconds", "int"),
+        Col("LateArrivalFlag", "flag"), Col("SourceStream", "text"),
+    ),
+    primary_key=("sensor_reading_id",),
+    # No MedicineID on a reading: the medicine is reached through the shipment
+    # line or the warehouse lot, so there is nothing to check against the master.
+    checks_medicine=False,
+    # A device cannot be in two places at one instant. Confirmed unique across
+    # all 293,425 readings, and it survives refreshes (new quarter, new
+    # timestamps) where EventSequenceNumber might restart per device.
+    natural_grain=("device_id", "event_timestamp_utc"),
+    reject_rules={
+        **_nonneg(["event_sequence_number", "relative_humidity_pct", "battery_level_pct",
+                   "shock_g", "data_latency_seconds", "max_humidity_pct"]),
+        # A reading naming neither a shipment nor a warehouse cannot be placed
+        # anywhere in the trace, so it is quarantined rather than loaded.
+        "no_asset_reference": "shipment_id IS NULL AND warehouse_id IS NULL",
+        "pct_out_of_range:relative_humidity_pct":
+            "relative_humidity_pct NOT BETWEEN 0 AND 100",
+        "pct_out_of_range:battery_level_pct": "battery_level_pct NOT BETWEEN 0 AND 100",
+        "ingested_before_event": "ingestion_timestamp_utc < event_timestamp_utc",
+        "storage_range_inverted": "storage_min_temp_c > storage_max_temp_c",
+    },
+    warn_rules={
+        # Source breach flags are never recalculated, only checked against the
+        # reading and the storage limits the reading itself carries.
+        "temp_breach_flag_mismatch":
+            "temperature_breach_flag <> (temperature_c < storage_min_temp_c "
+            "OR temperature_c > storage_max_temp_c)",
+        "humidity_breach_flag_mismatch":
+            "humidity_breach_flag <> (relative_humidity_pct > max_humidity_pct)",
+        "threshold_breach_flag_mismatch":
+            "threshold_breach_flag <> (temperature_breach_flag OR humidity_breach_flag)",
+        "shipment_and_warehouse_both_set":
+            "shipment_id IS NOT NULL AND warehouse_id IS NOT NULL",
+        # Latency separates cleanly in the source: on-time readings top out at
+        # 140s and late ones start at 301s, so 300s is the implied stream SLA.
+        "late_arrival_flag_mismatch":
+            "late_arrival_flag <> (data_latency_seconds > 300)",
+        # Severity should rise exactly when a threshold is breached.
+        "severity_breach_mismatch":
+            "threshold_breach_flag <> (alert_severity IN ('Warning', 'Critical'))",
+    },
+    # The EET facts join readings to shipment lines and to warehouse zones, and
+    # every cold-chain panel slices by event time, so all three are indexed.
+    extra_ddl="CREATE UNIQUE INDEX IF NOT EXISTS ux_stg_iot_reading_grain "
+              "ON staging.stg_iot_reading (device_id, event_timestamp_utc);"
+              "CREATE INDEX IF NOT EXISTS ix_stg_iot_reading_event "
+              "ON staging.stg_iot_reading (event_timestamp_utc);"
+              "CREATE INDEX IF NOT EXISTS ix_stg_iot_reading_shipment "
+              "ON staging.stg_iot_reading (shipment_id) WHERE shipment_id IS NOT NULL;"
+              "CREATE INDEX IF NOT EXISTS ix_stg_iot_reading_warehouse "
+              "ON staging.stg_iot_reading (warehouse_id) WHERE warehouse_id IS NOT NULL;",
+)
+
 SPECS: tuple[StagingSpec, ...] = (MEDICINE_SPEC, SALES_SPEC, HOSPITAL_SPEC,
                                   PRODUCTION_BATCH_SPEC, INBOUND_DELIVERY_SPEC,
-                                  WAREHOUSE_SNAPSHOT_SPEC)
+                                  WAREHOUSE_SNAPSHOT_SPEC, IOT_READING_SPEC)
 SPEC_BY_SOURCE = {s.source.name: s for s in SPECS}
 
 

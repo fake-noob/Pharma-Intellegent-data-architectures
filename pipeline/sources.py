@@ -146,11 +146,32 @@ WAREHOUSE_SNAPSHOT = Source(
         "WarehouseActivityStatus", "SourceSystem",
     ),
 )
+# ----------------------------------------------------------- Phase 3 (EET)
+IOT_READING = Source(
+    name="iot_reading",
+    file_glob="07_iot_streaming_data*.csv",
+    raw_table="staging.raw_iot_reading",
+    key_column="SensorReadingID",
+    columns=(
+        "SensorReadingID", "DeviceID", "DeviceType", "AssetType",
+        "ShipmentID", "SSCC18", "WarehouseID", "StorageZoneID",
+        "EventTimestampUTC", "IngestionTimestampUTC", "EventSequenceNumber",
+        "TemperatureC", "RelativeHumidityPct", "Latitude", "Longitude",
+        "DoorOpenFlag", "ShockG", "BatteryLevelPct", "SignalStrengthDbm",
+        "StorageMinTempC", "StorageMaxTempC", "MaxHumidityPct",
+        "TemperatureBreachFlag", "HumidityBreachFlag", "ThresholdBreachFlag",
+        "AlertSeverity", "ReadingQuality", "DataLatencySeconds",
+        "LateArrivalFlag", "SourceStream",
+    ),
+)
+
 
 # Load order matters: medicines must be staged before facts are validated
 # against them. Within Phase 2, batches precede the shipments that carry them,
 # which precede the warehouse lots they become.
 PHASE1_SOURCES: tuple[Source, ...] = (MEDICINE, SALES, HOSPITAL_DEMAND)
 PHASE2_SOURCES: tuple[Source, ...] = (PRODUCTION_BATCH, INBOUND_DELIVERY, WAREHOUSE_SNAPSHOT)
-ALL_SOURCES: tuple[Source, ...] = PHASE1_SOURCES + PHASE2_SOURCES
+PHASE3_SOURCES: tuple[Source, ...] = (IOT_READING,)
+ALL_SOURCES: tuple[Source, ...] = PHASE1_SOURCES + PHASE2_SOURCES + PHASE3_SOURCES
+
 SOURCES_BY_NAME = {s.name: s for s in ALL_SOURCES}
