@@ -23,6 +23,7 @@ from pathlib import Path
 from .config import settings
 from .generate import DEFAULT_SEED, MASTER_CHANGES, PLANS
 from .generate.common import (DEMAND_FILE, MASTER_FILE, OUT_DIR, SALES_FILE, refresh_name)
+from .generate.iot import IOT_FILE
 from .generate.warehouse import BATCH_FILE, DELIVERY_FILE, SNAPSHOT_FILE
 
 log = logging.getLogger(__name__)
@@ -34,9 +35,11 @@ MAX_REJECT_RATE = float(os.environ.get("DQ_MAX_REJECT_RATE", "0.01"))
 def refresh_files(refresh: int) -> list[Path]:
     # Staging order matters: medicines before the facts that reference them, and within
     # Phase 2, batches before the shipments that carry them and the lots they become.
+    # Phase 3's sensor readings name shipments and warehouse zones, so they are staged
+    # after both, which also keeps the batch ids in chain order in the DQ log.
     names = [refresh_name(SALES_FILE, refresh), refresh_name(DEMAND_FILE, refresh),
              refresh_name(BATCH_FILE, refresh), refresh_name(DELIVERY_FILE, refresh),
-             refresh_name(SNAPSHOT_FILE, refresh)]
+             refresh_name(SNAPSHOT_FILE, refresh), refresh_name(IOT_FILE, refresh)]
     if refresh in MASTER_CHANGES:
         names.insert(0, refresh_name(MASTER_FILE, refresh))
     return [OUT_DIR / PLANS[refresh].label / n for n in names]
@@ -125,6 +128,14 @@ def load_ier() -> dict:
     serving aggregates. Separate from ``load`` so a Phase 1 refresh is unaffected."""
     from .mart_ier import run_ier_mart_load
     return run_ier_mart_load()
+
+
+def load_eet() -> dict:
+    """Load validated IoT batches into the DuckDB EET star schema and rebuild the
+    lot trace. Separate from ``load_ier`` so a Phase 2 refresh is unaffected, and it
+    runs after it because the trace is built from the facts Phase 2 has just loaded."""
+    from .mart_eet import run_eet_mart_load
+    return run_eet_mart_load()
 
 
 def verify() -> dict:

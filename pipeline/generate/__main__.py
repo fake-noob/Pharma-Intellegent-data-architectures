@@ -22,12 +22,13 @@ from . import DEFAULT_SEED, MASTER_CHANGES, PLANS, RefreshPlan
 from . import dictionary
 from .common import (DEMAND_FILE, MASTER_FILE, OUT_DIR, SALES_FILE, refresh_name, rng_for)
 from .hospital import generate_hospital
+from .iot import IOT_FILE, generate_iot
 from .warehouse import (BATCH_FILE, DELIVERY_FILE, SNAPSHOT_FILE,
                         generate_ier)
 from .master import master_as_of
 from .sales import generate_sales, next_ids
-from ..sources import (HOSPITAL_DEMAND, INBOUND_DELIVERY, MEDICINE, PRODUCTION_BATCH, SALES,
-                       WAREHOUSE_SNAPSHOT)
+from ..sources import (HOSPITAL_DEMAND, INBOUND_DELIVERY, IOT_READING, MEDICINE,
+                       PRODUCTION_BATCH, SALES, WAREHOUSE_SNAPSHOT)
 
 log = logging.getLogger(__name__)
 
@@ -100,6 +101,20 @@ def generate_refresh(plan: RefreshPlan, seed: int) -> dict:
         _write(df, path)
         info = extra(df)
         files.append(_entry(path, df, info.pop("period"), **info))
+
+    # Phase 3 (EET). The sensor stream is generated last: its in-transit readings are
+    # placed inside each shipment's own dispatch-to-delivery window, so the deliveries
+    # must already exist.
+    iot = generate_iot(plan, rng_for(seed, plan.number, 4), ier["deliveries"],
+                       list(IOT_READING.columns))
+    path = folder / refresh_name(IOT_FILE, plan.number)
+    _write(iot, path)
+    files.append(_entry(
+        path, iot, f"{iot.EventTimestampUTC.min()[:10]} to {iot.EventTimestampUTC.max()[:10]}",
+        warehouse_readings=int((iot.StorageZoneID != "").sum()),
+        transit_readings=int((iot.ShipmentID != "").sum()),
+        devices=int(iot.DeviceID.nunique()),
+        breach_readings=int((iot.ThresholdBreachFlag == "Y").sum())))
 
     log.info("refresh %s generated in %.1fs: %s", plan.number, time.perf_counter() - t0,
              {f["file"]: f["rows"] for f in files})

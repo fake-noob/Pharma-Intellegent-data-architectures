@@ -51,6 +51,16 @@
           "lots": 169,
           "snapshot_days": 90,
           "closing_packs_last_day": 650955
+        },
+        {
+          "file": "07_iot_streaming_data_refresh1.csv",
+          "rows": 21670,
+          "size_mb": 5.54,
+          "period": "2026-01-01 to 2026-05-07",
+          "warehouse_readings": 17280,
+          "transit_readings": 4390,
+          "devices": 70,
+          "breach_readings": 75
         }
       ]
     },
@@ -118,6 +128,16 @@
           "lots": 126,
           "snapshot_days": 91,
           "closing_packs_last_day": 656046
+        },
+        {
+          "file": "07_iot_streaming_data_refresh2.csv",
+          "rows": 21574,
+          "size_mb": 5.52,
+          "period": "2026-04-01 to 2026-08-06",
+          "warehouse_readings": 17472,
+          "transit_readings": 4102,
+          "devices": 70,
+          "breach_readings": 90
         }
       ]
     }
