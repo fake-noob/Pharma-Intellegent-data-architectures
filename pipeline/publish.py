@@ -54,7 +54,15 @@ IER_TABLES = ("dim_warehouse", "dim_storage_zone", "dim_lot", "dim_plant", "dim_
               "fact_inbound_delivery", "fact_production_batch",
               "agg_inventory_daily", "agg_expiry_bucket_daily", "agg_lot_latest",
               "agg_inbound_delivery_month", "agg_production_month")
-TABLES = PHASE1_TABLES + IER_TABLES + ("etl_batch_load", "etl_query_log")
+# Phase 3 (EET). FactSensorReading is deliberately NOT published: at 293,425
+# rows it is the Phase 3 equivalent of fact_sales, and every panel is served by
+# agg_coldchain_daily and agg_coldchain_shipment instead. FactLotTrace is
+# published in its flattened form, agg_lot_trace, which is what a recall
+# lookup reads.
+EET_TABLES = ("dim_device", "dim_sensor_context",
+              "agg_coldchain_daily", "agg_coldchain_hourly", "agg_coldchain_shipment",
+              "agg_lot_trace", "agg_chain_cycle_month")
+TABLES = PHASE1_TABLES + IER_TABLES + EET_TABLES + ("etl_batch_load", "etl_query_log")
 # Facts whose date coverage is reported in table_stats: table -> (date key column).
 DATE_COVERAGE = {"fact_sales": "SalesDateKey", "fact_hospital_demand": "DemandMonthKey",
                  "fact_inventory_snapshot": "SnapshotDateKey",
@@ -222,6 +230,8 @@ STORAGE_TABLES = (
     ("Validated staging", "Production batch", "staging.stg_production_batch"),
     ("Validated staging", "Inbound delivery", "staging.stg_inbound_delivery"),
     ("Validated staging", "Warehouse snapshot", "staging.stg_warehouse_snapshot"),
+    ("Raw staging", "IoT sensor reading", "staging.raw_iot_reading"),
+    ("Validated staging", "IoT sensor reading", "staging.stg_iot_reading"),
 )
 READER_ROLE = "grafana_reader"
 
