@@ -1,0 +1,727 @@
+{
+  "uid": "eet-trace-lookup",
+  "title": "EET: traceability lookup",
+  "description": "Given a batch, lot, pallet or shipment, where the stock came from, where it went, how much has been dispensed and whether the cold chain held. Built for a recall.",
+  "tags": [
+    "pharma-eet"
+  ],
+  "timezone": "utc",
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": false,
+  "graphTooltip": 1,
+  "refresh": "30s",
+  "time": {
+    "from": "2023-01-01T00:00:00.000Z",
+    "to": "now"
+  },
+  "timepicker": {
+    "refresh_intervals": [
+      "10s",
+      "30s",
+      "1m",
+      "5m"
+    ]
+  },
+  "links": [
+    {
+      "type": "dashboards",
+      "asDropdown": true,
+      "icon": "external link",
+      "includeVars": false,
+      "keepTime": false,
+      "targetBlank": false,
+      "tooltip": "",
+      "url": "",
+      "title": "Sales and demand",
+      "tags": [
+        "pharma-bi"
+      ]
+    },
+    {
+      "type": "dashboards",
+      "asDropdown": true,
+      "icon": "external link",
+      "includeVars": false,
+      "keepTime": false,
+      "targetBlank": false,
+      "tooltip": "",
+      "url": "",
+      "title": "Inventory and expiry",
+      "tags": [
+        "pharma-ier"
+      ]
+    },
+    {
+      "type": "dashboards",
+      "asDropdown": true,
+      "icon": "external link",
+      "includeVars": false,
+      "keepTime": false,
+      "targetBlank": false,
+      "tooltip": "",
+      "url": "",
+      "title": "Traceability and cold chain",
+      "tags": [
+        "pharma-eet"
+      ]
+    },
+    {
+      "type": "dashboards",
+      "asDropdown": true,
+      "icon": "external link",
+      "includeVars": false,
+      "keepTime": false,
+      "targetBlank": false,
+      "tooltip": "",
+      "url": "",
+      "title": "Pipeline",
+      "tags": [
+        "pharma-sdi"
+      ]
+    }
+  ],
+  "annotations": {
+    "list": []
+  },
+  "templating": {
+    "list": [
+      {
+        "type": "textbox",
+        "name": "search",
+        "label": "Batch / lot / pallet",
+        "description": "Type a production batch, warehouse lot or SSCC pallet code. Leave empty to see every lot.",
+        "query": "",
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "options": [],
+        "hide": 0,
+        "skipUrlSync": false
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 116,
+      "type": "stat",
+      "title": "Lots matched",
+      "description": "Warehouse lots matching the search. Empty search matches every lot.",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-pg"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT count(*) FROM mart.agg_lot_trace WHERE ('$search' = '' OR production_batch_id ILIKE '%$search%'\n            OR warehouse_lot_id ILIKE '%$search%' OR sscc18_label ILIKE '%$search%'\n            OR manufacturing_order_id ILIKE '%$search%' OR shipment_id ILIKE '%$search%')",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [],
+          "noValue": "No data",
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "auto",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 117,
+      "type": "stat",
+      "title": "Packs released",
+      "description": "Packs released by quality control across the matched batches.",
+      "gridPos": {
+        "x": 4,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-pg"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT sum(released_quantity_packs) FROM mart.agg_lot_trace WHERE ('$search' = '' OR production_batch_id ILIKE '%$search%'\n            OR warehouse_lot_id ILIKE '%$search%' OR sscc18_label ILIKE '%$search%'\n            OR manufacturing_order_id ILIKE '%$search%' OR shipment_id ILIKE '%$search%')",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [],
+          "noValue": "No data",
+          "unit": "locale"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "auto",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 118,
+      "type": "stat",
+      "title": "Packs sold",
+      "description": "Packs already dispensed from the matched lots. In a recall these are the units that have reached patients and cannot be retrieved from a shelf.",
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-pg"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT sum(sold_quantity_packs) FROM mart.agg_lot_trace WHERE ('$search' = '' OR production_batch_id ILIKE '%$search%'\n            OR warehouse_lot_id ILIKE '%$search%' OR sscc18_label ILIKE '%$search%'\n            OR manufacturing_order_id ILIKE '%$search%' OR shipment_id ILIKE '%$search%')",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#EF4444",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [],
+          "noValue": "No data",
+          "unit": "locale"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "auto",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 119,
+      "type": "stat",
+      "title": "Packs still on hand",
+      "description": "Packs remaining in the warehouse at the latest snapshot. A semi-additive balance: summed across lots on one date, never across dates. These are the units a recall can still intercept.",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-pg"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT sum(closing_quantity_packs) FROM mart.agg_lot_trace WHERE ('$search' = '' OR production_batch_id ILIKE '%$search%'\n            OR warehouse_lot_id ILIKE '%$search%' OR sscc18_label ILIKE '%$search%'\n            OR manufacturing_order_id ILIKE '%$search%' OR shipment_id ILIKE '%$search%')",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#10B981",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [],
+          "noValue": "No data",
+          "unit": "locale"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "auto",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 120,
+      "type": "stat",
+      "title": "Lots with a breach",
+      "description": "Matched lots with at least one reading outside limits anywhere on their journey.",
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-pg"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT count(*) FILTER (WHERE NOT cold_chain_intact) FROM mart.agg_lot_trace WHERE ('$search' = '' OR production_batch_id ILIKE '%$search%'\n            OR warehouse_lot_id ILIKE '%$search%' OR sscc18_label ILIKE '%$search%'\n            OR manufacturing_order_id ILIKE '%$search%' OR shipment_id ILIKE '%$search%')",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#EF4444",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [],
+          "noValue": "No data",
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "auto",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 121,
+      "type": "stat",
+      "title": "Pharmacy deliveries",
+      "description": "Sales lines drawn from the matched lots, which is the number of separate dispensing events a recall notice would have to reach.",
+      "gridPos": {
+        "x": 20,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-pg"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT sum(sale_lines) FROM mart.agg_lot_trace WHERE ('$search' = '' OR production_batch_id ILIKE '%$search%'\n            OR warehouse_lot_id ILIKE '%$search%' OR sscc18_label ILIKE '%$search%'\n            OR manufacturing_order_id ILIKE '%$search%' OR shipment_id ILIKE '%$search%')",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [],
+          "noValue": "No data",
+          "unit": "locale"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "auto",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 124,
+      "type": "row",
+      "title": "Trace",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "id": 122,
+      "type": "table",
+      "title": "The chain, lot by lot",
+      "description": "One row per warehouse lot: the identifier chain, every milestone date and the cold-chain verdict. This is the table a recall is worked from. Lots that have reached a pharmacy sort first, because those are the ones a recall cannot take back off a shelf. Capped at 200 rows; narrow the search to a batch or pallet.",
+      "gridPos": {
+        "x": 0,
+        "y": 6,
+        "w": 24,
+        "h": 13
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-pg"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT warehouse_lot_id AS lot, production_batch_id AS batch,\n                         sscc18_label AS pallet, generic_name AS medicine,\n                         plant_name AS plant, shipment_id AS shipment,\n                         carrier_name AS carrier, warehouse_name AS warehouse,\n                         chain_stage AS stage,\n                         to_char(order_date, 'YYYY-MM-DD') AS ordered,\n                         to_char(batch_release_date, 'YYYY-MM-DD') AS released,\n                         to_char(delivery_date, 'YYYY-MM-DD') AS delivered,\n                         to_char(first_sale_date, 'YYYY-MM-DD') AS \"first sale\",\n                         to_char(expiry_date, 'YYYY-MM-DD') AS expires,\n                         released_quantity_packs AS released_packs,\n                         sold_quantity_packs AS sold_packs,\n                         closing_quantity_packs AS on_hand,\n                         CASE WHEN cold_chain_intact THEN 'intact' ELSE 'BREACHED' END AS \"cold chain\",\n                         milestones_known AS milestones\n                  FROM mart.agg_lot_trace WHERE ('$search' = '' OR production_batch_id ILIKE '%$search%'\n            OR warehouse_lot_id ILIKE '%$search%' OR sscc18_label ILIKE '%$search%'\n            OR manufacturing_order_id ILIKE '%$search%' OR shipment_id ILIKE '%$search%') ORDER BY first_sale_date DESC NULLS LAST, batch_release_date DESC NULLS LAST\n                  LIMIT 200",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          },
+          "mappings": [],
+          "noValue": "No data",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "cold chain"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "intact": {
+                        "color": "#10B981",
+                        "index": 0
+                      },
+                      "BREACHED": {
+                        "color": "#EF4444",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "milestones"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "gradient",
+                  "valueDisplayMode": "text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#64748B"
+                }
+              },
+              {
+                "id": "fieldMinMax",
+                "value": true
+              },
+              {
+                "id": "max",
+                "value": 9
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "countRows": false,
+          "fields": ""
+        }
+      }
+    },
+    {
+      "id": 123,
+      "type": "table",
+      "title": "Cold-chain evidence for the matched lots",
+      "description": "What the sensors actually saw for each matched lot. A lot with no readings at all is marked 'no sensor data' rather than intact: only two of each warehouse's twelve ambient zones carry a logger, so absence of evidence is common and must not be read as evidence of absence.",
+      "gridPos": {
+        "x": 0,
+        "y": 19,
+        "w": 24,
+        "h": 12
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-pg"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT warehouse_lot_id AS lot, generic_name AS medicine,\n                         CASE WHEN cold_chain_flag THEN 'cold chain' ELSE 'ambient' END AS storage,\n                         transit_readings AS \"transit readings\",\n                         transit_breach_readings AS \"transit breaches\",\n                         round(max_transit_temp_c::numeric, 1) AS \"worst transit C\",\n                         storage_readings AS \"storage readings\",\n                         storage_breach_readings AS \"storage breaches\",\n                         round(max_storage_temp_c::numeric, 1) AS \"worst storage C\",\n                         CASE WHEN transit_readings = 0 AND storage_readings = 0\n                                  THEN 'no sensor data'\n                              WHEN cold_chain_intact THEN 'intact'\n                              ELSE 'BREACHED' END AS verdict\n                  FROM mart.agg_lot_trace WHERE ('$search' = '' OR production_batch_id ILIKE '%$search%'\n            OR warehouse_lot_id ILIKE '%$search%' OR sscc18_label ILIKE '%$search%'\n            OR manufacturing_order_id ILIKE '%$search%' OR shipment_id ILIKE '%$search%')\n                  ORDER BY transit_breach_readings + storage_breach_readings DESC,\n                           warehouse_lot_id LIMIT 200",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          },
+          "mappings": [],
+          "noValue": "No data",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "verdict"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "intact": {
+                        "color": "#10B981",
+                        "index": 0
+                      },
+                      "BREACHED": {
+                        "color": "#EF4444",
+                        "index": 1
+                      },
+                      "no sensor data": {
+                        "color": "#898781",
+                        "index": 2
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "countRows": false,
+          "fields": ""
+        }
+      }
+    }
+  ]
+}
