@@ -137,6 +137,12 @@ def load_eet() -> dict:
     from .mart_eet import run_eet_mart_load
     return run_eet_mart_load()
 
+def load_ai() -> dict:
+    """Rebuild the All-Integrated 360 table. Runs last: it reads the serving layers of
+    all three marts, so every one of them has to be loaded first."""
+    from .mart_ai import run_ai_mart_load
+    return run_ai_mart_load()
+
 
 def verify() -> dict:
     """Run the reconciliation checks and analysis queries (raises on any failure)."""

@@ -62,7 +62,10 @@ IER_TABLES = ("dim_warehouse", "dim_storage_zone", "dim_lot", "dim_plant", "dim_
 EET_TABLES = ("dim_device", "dim_sensor_context",
               "agg_coldchain_daily", "agg_coldchain_hourly", "agg_coldchain_shipment",
               "agg_lot_trace", "agg_chain_cycle_month")
-TABLES = PHASE1_TABLES + IER_TABLES + EET_TABLES + ("etl_batch_load", "etl_query_log")
+# Phase 4 (AI, "All Integrated"). One table, crossing all three marts: Phase 1
+# demand against Phase 2 stock, split by what Phase 3 can vouch for.
+AI_TABLES = ("agg_inventory_360_month",)
+TABLES = PHASE1_TABLES + IER_TABLES + EET_TABLES + AI_TABLES + ("etl_batch_load", "etl_query_log")
 # Facts whose date coverage is reported in table_stats: table -> (date key column).
 DATE_COVERAGE = {"fact_sales": "SalesDateKey", "fact_hospital_demand": "DemandMonthKey",
                  "fact_inventory_snapshot": "SnapshotDateKey",
