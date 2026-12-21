@@ -75,6 +75,20 @@
       "targetBlank": false,
       "tooltip": "",
       "url": "",
+      "title": "All integrated",
+      "tags": [
+        "pharma-ai"
+      ]
+    },
+    {
+      "type": "dashboards",
+      "asDropdown": true,
+      "icon": "external link",
+      "includeVars": false,
+      "keepTime": false,
+      "targetBlank": false,
+      "tooltip": "",
+      "url": "",
       "title": "Pipeline",
       "tags": [
         "pharma-sdi"

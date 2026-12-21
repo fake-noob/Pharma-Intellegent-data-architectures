@@ -1,0 +1,1798 @@
+{
+  "uid": "ai-pipeline-health",
+  "title": "All-integrated: pipeline health",
+  "description": "Every feed, mart and publish of the three phases on one page. Figures cover the whole history and ignore the time picker.",
+  "tags": [
+    "pharma-ai"
+  ],
+  "timezone": "utc",
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": false,
+  "graphTooltip": 1,
+  "refresh": "30s",
+  "time": {
+    "from": "2023-01-01T00:00:00.000Z",
+    "to": "now"
+  },
+  "timepicker": {
+    "refresh_intervals": [
+      "10s",
+      "30s",
+      "1m",
+      "5m"
+    ]
+  },
+  "links": [
+    {
+      "type": "dashboards",
+      "asDropdown": true,
+      "icon": "external link",
+      "includeVars": false,
+      "keepTime": false,
+      "targetBlank": false,
+      "tooltip": "",
+      "url": "",
+      "title": "Sales and demand",
+      "tags": [
+        "pharma-bi"
+      ]
+    },
+    {
+      "type": "dashboards",
+      "asDropdown": true,
+      "icon": "external link",
+      "includeVars": false,
+      "keepTime": false,
+      "targetBlank": false,
+      "tooltip": "",
+      "url": "",
+      "title": "Inventory and expiry",
+      "tags": [
+        "pharma-ier"
+      ]
+    },
+    {
+      "type": "dashboards",
+      "asDropdown": true,
+      "icon": "external link",
+      "includeVars": false,
+      "keepTime": false,
+      "targetBlank": false,
+      "tooltip": "",
+      "url": "",
+      "title": "Traceability and cold chain",
+      "tags": [
+        "pharma-eet"
+      ]
+    },
+    {
+      "type": "dashboards",
+      "asDropdown": true,
+      "icon": "external link",
+      "includeVars": false,
+      "keepTime": false,
+      "targetBlank": false,
+      "tooltip": "",
+      "url": "",
+      "title": "All integrated",
+      "tags": [
+        "pharma-ai"
+      ]
+    },
+    {
+      "type": "dashboards",
+      "asDropdown": true,
+      "icon": "external link",
+      "includeVars": false,
+      "keepTime": false,
+      "targetBlank": false,
+      "tooltip": "",
+      "url": "",
+      "title": "Pipeline",
+      "tags": [
+        "pharma-sdi"
+      ]
+    }
+  ],
+  "annotations": {
+    "list": []
+  },
+  "templating": {
+    "list": []
+  },
+  "panels": [
+    {
+      "id": 152,
+      "type": "stat",
+      "title": "Publish age",
+      "description": "Minutes since the last successful publish, the final step of every refresh DAG. eet_refresh runs every five minutes, so amber (10) means a missed tick and red (30) means the schedule has stopped. It does not say which DAG published: run history per DAG is in Airflow, which this read-only login cannot see.",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-pg"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT extract(epoch FROM now() - max(published_at)) / 60 FROM mart.publish_log",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#10B981",
+                "value": null
+              },
+              {
+                "color": "#F59E0B",
+                "value": 10
+              },
+              {
+                "color": "#EF4444",
+                "value": 30
+              }
+            ]
+          },
+          "mappings": [],
+          "noValue": "No data",
+          "unit": "m",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "auto",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 153,
+      "type": "stat",
+      "title": "Batches loaded",
+      "description": "Source files staged and validated since the start, across all seven feeds. Re-delivered files that were skipped as duplicates are not counted.",
+      "gridPos": {
+        "x": 4,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-pg"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT count(*) FROM staging.ingest_batch WHERE status IN ('loaded', 'validated')",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [],
+          "noValue": "No data"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "auto",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 154,
+      "type": "stat",
+      "title": "Failed batches",
+      "description": "Files the pipeline refused outright, since the start. The last table on this page gives the reason and whether a good copy of the same file is loaded.",
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-pg"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT count(*) FROM staging.ingest_batch WHERE status = 'failed'",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#10B981",
+                "value": null
+              },
+              {
+                "color": "#EF4444",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "✔ none",
+                  "color": "#10B981"
+                }
+              }
+            }
+          ],
+          "noValue": "No data"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "auto",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 155,
+      "type": "stat",
+      "title": "Reject rate",
+      "description": "Rows quarantined by a validation rule as a share of all rows validated: a ratio of sums over every batch. The pipeline stops a batch above 1%.",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-pg"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT 100.0 * sum(rows_rejected) / NULLIF(sum(rows_valid + rows_rejected), 0)\n                 FROM staging.ingest_batch WHERE status IN ('loaded', 'validated')",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#10B981",
+                "value": null
+              },
+              {
+                "color": "#F59E0B",
+                "value": 0.1
+              },
+              {
+                "color": "#EF4444",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [],
+          "noValue": "No data",
+          "unit": "percent",
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "auto",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 156,
+      "type": "stat",
+      "title": "Warned rows",
+      "description": "Rows loaded but flagged by at least one warning rule. They are in the warehouse; the rules that fired are listed further down.",
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-pg"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT sum(rows_with_warnings) FROM staging.ingest_batch WHERE status IN ('loaded', 'validated')",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [],
+          "noValue": "No data",
+          "unit": "locale"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "auto",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 157,
+      "type": "stat",
+      "title": "Parity gaps",
+      "description": "Published tables whose Postgres row count differs from the DuckDB count recorded at publish, or that are missing. Counted live. Measure totals are also compared, but only inside the publish itself, which rolls back on a mismatch.",
+      "gridPos": {
+        "x": 20,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-pg"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT count(*) FROM (\n    SELECT CASE WHEN s.table_name IN ('dim_date', 'dim_medicine', 'dim_pharmacy', 'dim_hospital', 'dim_sales_context', 'dim_demand_context', 'fact_sales', 'fact_hospital_demand', 'agg_sales_month', 'agg_hospital_demand_month') THEN 'Phase 1 SDI' WHEN s.table_name IN ('dim_warehouse', 'dim_storage_zone', 'dim_lot', 'dim_plant', 'dim_carrier', 'dim_inventory_context', 'dim_delivery_context', 'dim_production_context', 'fact_inventory_snapshot', 'fact_inbound_delivery', 'fact_production_batch', 'agg_inventory_daily', 'agg_expiry_bucket_daily', 'agg_lot_latest', 'agg_inbound_delivery_month', 'agg_production_month') THEN 'Phase 2 IER' WHEN s.table_name IN ('dim_device', 'dim_sensor_context', 'fact_sensor_reading', 'fact_lot_trace', 'agg_coldchain_daily', 'agg_coldchain_hourly', 'agg_coldchain_shipment', 'agg_lot_trace', 'agg_chain_cycle_month') THEN 'Phase 3 EET' WHEN s.table_name IN ('agg_inventory_360_month') THEN 'Phase 4 AI' WHEN s.table_name IN ('etl_batch_load', 'etl_query_log') THEN 'Pipeline logs' ELSE 'unassigned' END AS mart, s.table_name, s.row_count AS duck_rows,\n           CASE WHEN t.tablename IS NOT NULL THEN\n               (xpath('/row/c/text()', query_to_xml(\n                   format('SELECT count(*) AS c FROM mart.%I', t.tablename), false, true, '')))[1]::text::bigint\n           END AS pg_rows\n    FROM mart.table_stats s\n    LEFT JOIN pg_tables t ON t.schemaname = 'mart' AND t.tablename = s.table_name\n    WHERE s.table_name NOT IN ('fact_sales', 'fact_inventory_snapshot', 'fact_sensor_reading', 'fact_lot_trace')) p WHERE pg_rows IS DISTINCT FROM duck_rows",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#10B981",
+                "value": null
+              },
+              {
+                "color": "#EF4444",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "✔ none",
+                  "color": "#10B981"
+                }
+              }
+            }
+          ],
+          "noValue": "No data"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "auto",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 168,
+      "type": "row",
+      "title": "Did every feed arrive, and was it clean?",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "id": 158,
+      "type": "barchart",
+      "title": "Batches loaded by feed and phase",
+      "description": "Files staged and validated per feed, coloured by the phase that introduced the feed. Each feed has one initial extract plus its refreshes.",
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 9,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-pg"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT source_name AS feed,\n                        NULLIF(count(*) FILTER (WHERE phase = 'Phase 1 SDI'), 0) AS \"Phase 1 SDI\",\n                        NULLIF(count(*) FILTER (WHERE phase = 'Phase 2 IER'), 0) AS \"Phase 2 IER\",\n                        NULLIF(count(*) FILTER (WHERE phase = 'Phase 3 EET'), 0) AS \"Phase 3 EET\"\n                 FROM (SELECT source_name, CASE WHEN source_name IN ('medicine_master', 'pharmacy_sales', 'hospital_demand') THEN 'Phase 1 SDI'\n                      WHEN source_name IN ('production_batch', 'inbound_delivery', 'warehouse_snapshot') THEN 'Phase 2 IER'\n                      WHEN source_name = 'iot_reading' THEN 'Phase 3 EET' ELSE 'unassigned' END AS phase\n                       FROM staging.ingest_batch WHERE status IN ('loaded', 'validated')) b\n                 GROUP BY source_name ORDER BY min(phase), source_name",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#06B6D4"
+          },
+          "custom": {
+            "fillOpacity": 90,
+            "lineWidth": 0,
+            "gradientMode": "none",
+            "axisBorderShow": false,
+            "axisPlacement": "auto",
+            "axisGridShow": true,
+            "axisColorMode": "text",
+            "axisCenteredZero": false,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "decimals": 0,
+          "noValue": "No data"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Phase 1 SDI"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#3987e5"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Phase 2 IER"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#d95926"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Phase 3 EET"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#199e70"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "orientation": "horizontal",
+        "showValue": "auto",
+        "stacking": "normal",
+        "groupWidth": 0.7,
+        "barWidth": 0.5,
+        "barRadius": 0.15,
+        "fullHighlight": false,
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 0,
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 159,
+      "type": "table",
+      "title": "Every feed: volume, quality and freshness",
+      "description": "One row per feed. 'Last delivery' moves on every DAG run that delivers the file; 'last new data' moves only when the content is new, so a recent delivery beside an old load means the schedule is alive with nothing new to do. 'Skipped' counts those identical re-deliveries.",
+      "gridPos": {
+        "x": 9,
+        "y": 5,
+        "w": 15,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-pg"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT source_name AS \"feed\", CASE WHEN source_name IN ('medicine_master', 'pharmacy_sales', 'hospital_demand') THEN 'Phase 1 SDI'\n                      WHEN source_name IN ('production_batch', 'inbound_delivery', 'warehouse_snapshot') THEN 'Phase 2 IER'\n                      WHEN source_name = 'iot_reading' THEN 'Phase 3 EET' ELSE 'unassigned' END AS \"phase\",\n                         sum(rows_loaded) FILTER (WHERE status IN ('loaded', 'validated')) AS \"rows\",\n                         coalesce(sum(rows_rejected), 0) AS \"rejected\",\n                         coalesce(sum(rows_with_warnings), 0) AS \"warned\",\n                         round(100.0 * coalesce(sum(rows_with_warnings), 0)\n                               / NULLIF(sum(rows_valid + rows_rejected), 0), 2) AS \"warned %\",\n                         count(*) FILTER (WHERE status = 'skipped_duplicate') AS \"skipped\",\n                         max(started_at) FILTER (WHERE status IN ('loaded', 'validated')) AS \"last new data\",\n                         max(started_at) AS \"last delivery\"\n                  FROM staging.ingest_batch GROUP BY 1, 2 ORDER BY 2, 1",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          },
+          "mappings": [],
+          "noValue": "No data",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "feed"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 160
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "phase"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 105
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "rows"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "rejected"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "✔ 0",
+                        "color": "#10B981",
+                        "index": 0
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 1,
+                      "to": 1000000000000.0,
+                      "result": {
+                        "color": "#EF4444",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "warned"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "custom.width",
+                "value": 75
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "warned %"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.width",
+                "value": 85
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "skipped"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "custom.width",
+                "value": 75
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "last new data"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeFromNow"
+              },
+              {
+                "id": "custom.width",
+                "value": 125
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "last delivery"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeFromNow"
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 120
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "countRows": false,
+          "fields": ""
+        }
+      }
+    },
+    {
+      "id": 169,
+      "type": "row",
+      "title": "Did it all reach the dashboards?",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "id": 160,
+      "type": "table",
+      "title": "Publish parity by mart",
+      "description": "Rows in the warehouse at the last publish against rows the dashboards can read now, for published tables only. Four large or lot-level facts stay in DuckDB by design and are left out here.",
+      "gridPos": {
+        "x": 0,
+        "y": 15,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-pg"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT mart AS \"mart\", count(*) AS \"tables\", sum(duck_rows) AS \"DuckDB rows\",\n                         sum(pg_rows) AS \"Postgres rows\",\n                         count(*) FILTER (WHERE pg_rows IS DISTINCT FROM duck_rows) AS \"gaps\"\n                  FROM (\n    SELECT CASE WHEN s.table_name IN ('dim_date', 'dim_medicine', 'dim_pharmacy', 'dim_hospital', 'dim_sales_context', 'dim_demand_context', 'fact_sales', 'fact_hospital_demand', 'agg_sales_month', 'agg_hospital_demand_month') THEN 'Phase 1 SDI' WHEN s.table_name IN ('dim_warehouse', 'dim_storage_zone', 'dim_lot', 'dim_plant', 'dim_carrier', 'dim_inventory_context', 'dim_delivery_context', 'dim_production_context', 'fact_inventory_snapshot', 'fact_inbound_delivery', 'fact_production_batch', 'agg_inventory_daily', 'agg_expiry_bucket_daily', 'agg_lot_latest', 'agg_inbound_delivery_month', 'agg_production_month') THEN 'Phase 2 IER' WHEN s.table_name IN ('dim_device', 'dim_sensor_context', 'fact_sensor_reading', 'fact_lot_trace', 'agg_coldchain_daily', 'agg_coldchain_hourly', 'agg_coldchain_shipment', 'agg_lot_trace', 'agg_chain_cycle_month') THEN 'Phase 3 EET' WHEN s.table_name IN ('agg_inventory_360_month') THEN 'Phase 4 AI' WHEN s.table_name IN ('etl_batch_load', 'etl_query_log') THEN 'Pipeline logs' ELSE 'unassigned' END AS mart, s.table_name, s.row_count AS duck_rows,\n           CASE WHEN t.tablename IS NOT NULL THEN\n               (xpath('/row/c/text()', query_to_xml(\n                   format('SELECT count(*) AS c FROM mart.%I', t.tablename), false, true, '')))[1]::text::bigint\n           END AS pg_rows\n    FROM mart.table_stats s\n    LEFT JOIN pg_tables t ON t.schemaname = 'mart' AND t.tablename = s.table_name\n    WHERE s.table_name NOT IN ('fact_sales', 'fact_inventory_snapshot', 'fact_sensor_reading', 'fact_lot_trace')) p GROUP BY mart ORDER BY mart",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          },
+          "mappings": [],
+          "noValue": "No data",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "tables"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "DuckDB rows"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Postgres rows"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "gaps"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "✔ 0",
+                        "color": "#10B981",
+                        "index": 0
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 1,
+                      "to": 1000000000000.0,
+                      "result": {
+                        "color": "#EF4444",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "countRows": false,
+          "fields": ""
+        }
+      }
+    },
+    {
+      "id": 161,
+      "type": "barchart",
+      "title": "Warehouse rows by mart",
+      "description": "Rows stored in DuckDB for each mart: dimensions, facts and aggregates, including the facts that are not published. Date and medicine are shared by every mart and are counted once, under Phase 1.",
+      "gridPos": {
+        "x": 12,
+        "y": 15,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-pg"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT CASE WHEN s.table_name IN ('dim_date', 'dim_medicine', 'dim_pharmacy', 'dim_hospital', 'dim_sales_context', 'dim_demand_context', 'fact_sales', 'fact_hospital_demand', 'agg_sales_month', 'agg_hospital_demand_month') THEN 'Phase 1 SDI' WHEN s.table_name IN ('dim_warehouse', 'dim_storage_zone', 'dim_lot', 'dim_plant', 'dim_carrier', 'dim_inventory_context', 'dim_delivery_context', 'dim_production_context', 'fact_inventory_snapshot', 'fact_inbound_delivery', 'fact_production_batch', 'agg_inventory_daily', 'agg_expiry_bucket_daily', 'agg_lot_latest', 'agg_inbound_delivery_month', 'agg_production_month') THEN 'Phase 2 IER' WHEN s.table_name IN ('dim_device', 'dim_sensor_context', 'fact_sensor_reading', 'fact_lot_trace', 'agg_coldchain_daily', 'agg_coldchain_hourly', 'agg_coldchain_shipment', 'agg_lot_trace', 'agg_chain_cycle_month') THEN 'Phase 3 EET' WHEN s.table_name IN ('agg_inventory_360_month') THEN 'Phase 4 AI' WHEN s.table_name IN ('etl_batch_load', 'etl_query_log') THEN 'Pipeline logs' ELSE 'unassigned' END AS mart, sum(s.row_count) AS \"Rows\"\n                 FROM mart.table_stats s GROUP BY 1 ORDER BY 2 DESC",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#06B6D4"
+          },
+          "custom": {
+            "fillOpacity": 90,
+            "lineWidth": 0,
+            "gradientMode": "none",
+            "axisBorderShow": false,
+            "axisPlacement": "auto",
+            "axisGridShow": true,
+            "axisColorMode": "text",
+            "axisCenteredZero": false,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "unit": "locale",
+          "noValue": "No data"
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "showValue": "always",
+        "stacking": "none",
+        "groupWidth": 0.7,
+        "barWidth": 0.5,
+        "barRadius": 0.15,
+        "fullHighlight": false,
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 0,
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 170,
+      "type": "row",
+      "title": "How fast is it growing?",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "id": 162,
+      "type": "barchart",
+      "title": "Rows loaded, running total",
+      "description": "Rows taken into the warehouse after each mart load that carried new data. A load can take in several files. Runs with nothing new add no bar.",
+      "gridPos": {
+        "x": 0,
+        "y": 25,
+        "w": 8,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-pg"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT to_char(loaded_at_utc, 'MM-DD HH24:MI') AS load,\n                       sum(sum(rows_extracted)) OVER (ORDER BY loaded_at_utc) AS \"Rows loaded\"\n                FROM mart.etl_batch_load GROUP BY loaded_at_utc ORDER BY loaded_at_utc",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#06B6D4"
+          },
+          "custom": {
+            "fillOpacity": 90,
+            "lineWidth": 0,
+            "gradientMode": "none",
+            "axisBorderShow": false,
+            "axisPlacement": "auto",
+            "axisGridShow": true,
+            "axisColorMode": "text",
+            "axisCenteredZero": false,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "unit": "locale",
+          "noValue": "No data"
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "vertical",
+        "showValue": "never",
+        "stacking": "none",
+        "groupWidth": 0.7,
+        "barWidth": 0.5,
+        "barRadius": 0.15,
+        "fullHighlight": false,
+        "xTickLabelRotation": -45,
+        "xTickLabelSpacing": 0,
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 163,
+      "type": "barchart",
+      "title": "DuckDB file size by month (MB)",
+      "description": "Size of the warehouse file at the last publish of each month. A size is a balance, so the month takes its closing value, never a sum.",
+      "gridPos": {
+        "x": 8,
+        "y": 25,
+        "w": 8,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-pg"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT to_char(published_at, 'YYYY-MM') AS month,\n                       round((array_agg(duckdb_bytes ORDER BY published_at DESC))[1] / 1e6, 1) AS \"MB\"\n                FROM mart.publish_log GROUP BY 1 ORDER BY 1",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#06B6D4"
+          },
+          "custom": {
+            "fillOpacity": 90,
+            "lineWidth": 0,
+            "gradientMode": "none",
+            "axisBorderShow": false,
+            "axisPlacement": "auto",
+            "axisGridShow": true,
+            "axisColorMode": "text",
+            "axisCenteredZero": false,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "unit": "suffix: MB",
+          "decimals": 1,
+          "noValue": "No data"
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "vertical",
+        "showValue": "always",
+        "stacking": "none",
+        "groupWidth": 0.7,
+        "barWidth": 0.5,
+        "barRadius": 0.15,
+        "fullHighlight": false,
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 0,
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 164,
+      "type": "barchart",
+      "title": "Staging storage by phase (MB)",
+      "description": "Disk used in Postgres by raw and validated staging tables with their indexes, as of the last publish. Raw staging is emptied by a database restart, so this can be the validated layer alone.",
+      "gridPos": {
+        "x": 16,
+        "y": 25,
+        "w": 8,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-pg"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT phase, round(sum(bytes) / 1e6, 1) AS \"MB\" FROM (\n                    SELECT bytes, CASE\n                        WHEN domain IN ('Medicine master', 'Pharmacy sales', 'Hospital demand') THEN 'Phase 1 SDI'\n                        WHEN domain IN ('Production batch', 'Inbound delivery', 'Warehouse snapshot') THEN 'Phase 2 IER'\n                        WHEN domain = 'IoT sensor reading' THEN 'Phase 3 EET' ELSE 'unassigned' END AS phase\n                    FROM mart.storage_stats) d GROUP BY phase ORDER BY phase",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#06B6D4"
+          },
+          "custom": {
+            "fillOpacity": 90,
+            "lineWidth": 0,
+            "gradientMode": "none",
+            "axisSoftMax": 450,
+            "axisBorderShow": false,
+            "axisPlacement": "auto",
+            "axisGridShow": true,
+            "axisColorMode": "text",
+            "axisCenteredZero": false,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "unit": "suffix: MB",
+          "decimals": 0,
+          "noValue": "No data"
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "showValue": "always",
+        "stacking": "none",
+        "groupWidth": 0.7,
+        "barWidth": 0.5,
+        "barRadius": 0.15,
+        "fullHighlight": false,
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 0,
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 171,
+      "type": "row",
+      "title": "What did the checks find?",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 34,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "id": 165,
+      "type": "table",
+      "title": "Data-quality findings by rule",
+      "description": "Every validation rule that has fired. A reject quarantines the row; a warning loads it and records why.",
+      "gridPos": {
+        "x": 0,
+        "y": 35,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-pg"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT source_name AS \"feed\", CASE WHEN source_name IN ('medicine_master', 'pharmacy_sales', 'hospital_demand') THEN 'Phase 1 SDI'\n                      WHEN source_name IN ('production_batch', 'inbound_delivery', 'warehouse_snapshot') THEN 'Phase 2 IER'\n                      WHEN source_name = 'iot_reading' THEN 'Phase 3 EET' ELSE 'unassigned' END AS \"phase\", severity AS \"severity\",\n                         rule AS \"rule\", count(*) AS \"findings\"\n                  FROM staging.dq_issue GROUP BY 1, 2, 3, 4 ORDER BY 5 DESC",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          },
+          "mappings": [],
+          "noValue": "✔ No rejected or warned rows",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "feed"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 160
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "phase"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 105
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "severity"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 75
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "rule"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 240
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "findings"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "gradient",
+                  "valueDisplayMode": "text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#F59E0B"
+                }
+              },
+              {
+                "id": "fieldMinMax",
+                "value": true
+              },
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "min",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "countRows": false,
+          "fields": ""
+        }
+      }
+    },
+    {
+      "id": 166,
+      "type": "barchart",
+      "title": "Slowest analysis queries (average ms)",
+      "description": "Mean execution time of each analysis query over every verification run since the start. Slowest first.",
+      "gridPos": {
+        "x": 12,
+        "y": 35,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-pg"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT query_name AS query, avg(duration_ms) AS \"Average time\"\n                FROM mart.etl_query_log WHERE status = 'ok'\n                GROUP BY 1 ORDER BY 2 DESC LIMIT 10",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#06B6D4"
+          },
+          "custom": {
+            "fillOpacity": 90,
+            "lineWidth": 0,
+            "gradientMode": "none",
+            "axisBorderShow": false,
+            "axisPlacement": "auto",
+            "axisGridShow": true,
+            "axisColorMode": "text",
+            "axisCenteredZero": false,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "unit": "ms",
+          "decimals": 1,
+          "noValue": "No data"
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "showValue": "always",
+        "stacking": "none",
+        "groupWidth": 0.7,
+        "barWidth": 0.5,
+        "barRadius": 0.15,
+        "fullHighlight": false,
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 0,
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 167,
+      "type": "table",
+      "title": "Failed batches, and whether a good copy is loaded",
+      "description": "Each refused file with the reason, newest first. A good copy loaded means no data is missing because of the failure.",
+      "gridPos": {
+        "x": 0,
+        "y": 44,
+        "w": 24,
+        "h": 6
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-pg"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT f.batch_id AS \"batch\", f.file_name AS \"file\", f.started_at AS \"failed at\",\n                        CASE WHEN EXISTS (SELECT 1 FROM staging.ingest_batch g\n                                          WHERE g.file_name = f.file_name AND g.status = 'validated')\n                             THEN '✔ yes' ELSE '✖ no' END AS \"good copy loaded\",\n                        left(f.error_message, 160) AS \"error\"\n                 FROM staging.ingest_batch f WHERE f.status = 'failed'\n                 ORDER BY f.batch_id DESC LIMIT 20",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          },
+          "mappings": [],
+          "noValue": "✔ No failed batches",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "batch"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "file"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 330
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "failed at"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 180
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "good copy loaded"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 150
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "countRows": false,
+          "fields": ""
+        }
+      }
+    }
+  ]
+}

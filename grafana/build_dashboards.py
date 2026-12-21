@@ -236,7 +236,8 @@ def _links() -> list[dict]:
             "keepTime": False, "targetBlank": False, "tooltip": "", "url": ""}
     return [{**base, "title": "Sales and demand", "tags": ["pharma-bi"]},
             {**base, "title": "Inventory and expiry", "tags": ["pharma-ier"]},
-            {**base, "title": "Traceability and cold chain", "tags": ["pharma-eet"]},
+                        {**base, "title": "Traceability and cold chain", "tags": ["pharma-eet"]},
+            {**base, "title": "All integrated", "tags": ["pharma-ai"]},
             {**base, "title": "Pipeline", "tags": ["pharma-sdi"]}]
 
 
@@ -575,6 +576,8 @@ def main() -> None:
     build_ier.main()
     import build_eet
     build_eet.main()
+    import build_ai
+    build_ai.main()
 
 
 if __name__ == "__main__":
