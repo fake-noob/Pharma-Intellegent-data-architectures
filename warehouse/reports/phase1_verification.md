@@ -1,6 +1,6 @@
 # Phase 1 verification report
 
-Generated 2026-12-21 22:46 UTC · run `20261221T224628Z-63de85` · **44/44 checks passed**
+Generated 2026-12-25 19:47 UTC · run `20261225T194723Z-c3a9b3` · **44/44 checks passed**
 
 ## Warehouse contents
 
@@ -45,15 +45,15 @@ Generated 2026-12-21 22:46 UTC · run `20261221T224628Z-63de85` · **44/44 check
 | batch_accounting[9:production_batch] | PASS | read=561 valid=561 rejected=0 warnings=0 |
 | batch_accounting[10:inbound_delivery] | PASS | read=999 valid=999 rejected=0 warnings=0 |
 | batch_accounting[11:warehouse_snapshot] | PASS | read=112,184 valid=112,184 rejected=0 warnings=0 |
-| batch_accounting[22:production_batch] | PASS | read=46 valid=46 rejected=0 warnings=0 |
-| batch_accounting[23:inbound_delivery] | PASS | read=53 valid=53 rejected=0 warnings=0 |
-| batch_accounting[24:warehouse_snapshot] | PASS | read=9,221 valid=9,221 rejected=0 warnings=376 |
-| batch_accounting[28:production_batch] | PASS | read=46 valid=46 rejected=0 warnings=0 |
-| batch_accounting[29:inbound_delivery] | PASS | read=55 valid=55 rejected=0 warnings=0 |
-| batch_accounting[30:warehouse_snapshot] | PASS | read=8,227 valid=8,227 rejected=0 warnings=1,282 |
 | batch_accounting[48:iot_reading] | PASS | read=293,425 valid=293,425 rejected=0 warnings=320 |
-| batch_accounting[64:iot_reading] | PASS | read=21,670 valid=21,670 rejected=0 warnings=19 |
-| batch_accounting[77:iot_reading] | PASS | read=21,574 valid=21,574 rejected=0 warnings=28 |
+| batch_accounting[1800:production_batch] | PASS | read=46 valid=46 rejected=0 warnings=0 |
+| batch_accounting[1801:inbound_delivery] | PASS | read=53 valid=53 rejected=0 warnings=0 |
+| batch_accounting[1802:warehouse_snapshot] | PASS | read=9,221 valid=9,221 rejected=0 warnings=376 |
+| batch_accounting[1807:production_batch] | PASS | read=46 valid=46 rejected=0 warnings=0 |
+| batch_accounting[1808:inbound_delivery] | PASS | read=55 valid=55 rejected=0 warnings=0 |
+| batch_accounting[1809:warehouse_snapshot] | PASS | read=8,227 valid=8,227 rejected=0 warnings=1,282 |
+| batch_accounting[1836:iot_reading] | PASS | read=21,670 valid=21,670 rejected=0 warnings=19 |
+| batch_accounting[1849:iot_reading] | PASS | read=21,574 valid=21,574 rejected=0 warnings=28 |
 | staging_vs_mart[fact_sales] | PASS | staging rows=597,200 mart rows=597,200; mismatched measures=none |
 | staging_vs_mart[fact_hospital_demand] | PASS | staging rows=31,752 mart rows=31,752; mismatched measures=none |
 | fk[fact_sales.SalesDateKey] | PASS | unknown-member rows=0 dangling rows=0 |
@@ -77,7 +77,7 @@ Generated 2026-12-21 22:46 UTC · run `20261221T224628Z-63de85` · **44/44 check
 
 ### q1_forecast_vs_consumption_by_class
 
-19.7 ms · 2,058 rows
+14.2 ms · 2,058 rows
 
 | YearMonth | TherapeuticClass | ForecastPacks | ConsumedPacks | VariancePacks | VariancePct | WapePct |
 |---|---|---|---|---|---|---|
@@ -98,7 +98,7 @@ _2,058 rows total; first 12 shown._
 
 ### q1b_largest_forecast_variance_medicines
 
-14.0 ms · 10 rows
+11.3 ms · 10 rows
 
 | MedicineID | GenericName | TherapeuticClass | ForecastPacks | ConsumedPacks | VariancePacks | VariancePct | WapePct |
 |---|---|---|---|---|---|---|---|
@@ -115,7 +115,7 @@ _2,058 rows total; first 12 shown._
 
 ### q2_unfulfilled_demand_hotspots
 
-14.0 ms · 15 rows
+7.6 ms · 15 rows
 
 | HospitalID | HospitalName | MedicineID | GenericName | UnfulfilledPacks | RequestedPacks | ReceivedPacks | RequestFillRatePct | UnfulfilledRatePct | StockoutDays | MonthsWithStockout | WorstMonthServiceLevelPct |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -136,7 +136,7 @@ _15 rows total; first 12 shown._
 
 ### q2b_unfulfilled_by_month
 
-10.6 ms · 42 rows
+6.4 ms · 42 rows
 
 | YearMonth | RequestedPacks | ReceivedPacks | RequestFillRatePct | UnfulfilledPacks | StockoutDays |
 |---|---|---|---|---|---|
@@ -157,7 +157,7 @@ _42 rows total; first 12 shown._
 
 ### q3_sales_vs_hospital_by_medicine_month
 
-56.9 ms · 2,646 rows
+31.0 ms · 2,646 rows
 
 | YearMonth | MedicineID | GenericName | TherapeuticClass | SalesPacks | NetSalesUSD | HospitalForecastPacks | HospitalConsumedPacks | HospitalUnfulfilledPacks |
 |---|---|---|---|---|---|---|---|---|
@@ -178,7 +178,7 @@ _2,646 rows total; first 12 shown._
 
 ### q3b_rising_sales_with_unmet_hospital_demand
 
-39.8 ms · 13 rows
+20.3 ms · 13 rows
 
 | MedicineID | GenericName | TherapeuticClass | PriorPacks | RecentPacks | SalesGrowthPct | RecentUnfulfilledPacks | RecentStockoutDays |
 |---|---|---|---|---|---|---|---|
@@ -199,7 +199,7 @@ _13 rows total; first 12 shown._
 
 ### q4_channel_revenue_and_margin
 
-23.0 ms · 12 rows
+16.5 ms · 12 rows
 
 | SalesYear | ChannelGroup | Transactions | PacksSold | PacksReturned | NetSalesUSD | RevenueSharePct | GrossMarginUSD | GrossMarginRatePct |
 |---|---|---|---|---|---|---|---|---|
@@ -218,7 +218,7 @@ _13 rows total; first 12 shown._
 
 ### q5_fast_slow_movers
 
-55.1 ms · 20 rows
+20.3 ms · 20 rows
 
 | Mover | MedicineID | GenericName | TherapeuticClass | DiseaseCategory | ColdChainFlag | PacksLast12M | NetSalesLast12M | FastRank | SlowRank | RankInClass |
 |---|---|---|---|---|---|---|---|---|---|---|

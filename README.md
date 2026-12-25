@@ -17,9 +17,9 @@ Intelligent Data Architectures, Fall 2026 · Instructor: Dr. Tariq Mehmood
 |---|---|---|---|
 | 1 — SDI DWH | [PDF](IDA_pharma_supply_chain_M1.pdf) | [DWH](Milestone.1.SDI.DWH.Excel.xlsx) | — |
 | 2 — SDI BI | [PDF](Milestone.2.SDI.BI.Report.pdf) | [BI](Milestone.2.SDI.BI.final.Excel.xlsx) | [mp4](Milestone.2.SDI.BI.Video.mp4) |
-| 3 — IER DWH & BI | [PDF](Milestone.3.Report.pdf) | [DWH](Milestone.3.IER.DWH.Final.4.Excel.xlsx) · [BI](Milestone.3.IER.BI.Final.4.Excel.xlsx) | — |
-| 4 — EET DWH & BI | [PDF](Milestone.4.Report.pdf) | [DWH](Milestone.4.EET.DWH.Final.1Excel.xlsx) · [BI](Milestone.4.EET.BI.Final.1Excel.xlsx) | — |
-| 5 — AI DWH & BI | [PDF](Milestone.5.Report.pdf) | [DWH](Milestone.5.AI.DWH.Final.2Excel.xlsx) · [BI](Milestone.5.AI.BI.Final.2Excel.xlsx) | — |
+| 3 — IER DWH & BI | [PDF](Milestone.3.Report.pdf) | [DWH](Milestone.3.IER.DWH.Final.4.Excel.xlsx) · [BI](Milestone.3.IER.BI.Final.4.Excel.xlsx) | [video](Milestone.3.IER.DWH.BI.final.Video.mp4) |
+| 4 — EET DWH & BI | [PDF](Milestone.4.Report.pdf) | [DWH](Milestone.4.EET.DWH.Final.1Excel.xlsx) · [BI](Milestone.4.EET.BI.Final.1Excel.xlsx) | [video](Milestone.4.EET.DWH.BI.final.Video.mp4) ||
+| 5 — AI DWH & BI | [PDF](Milestone.5.Report.pdf) | [DWH](Milestone.5.AI.DWH.Final.2Excel.xlsx) · [BI](Milestone.5.AI.BI.Final.2Excel.xlsx) |  [video](Milestone.5.AI.DWH.BI.final.Video.mp4) |
 
 ## Phase 1 pipeline: Sales & Demand Intelligence
 
